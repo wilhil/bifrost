@@ -472,6 +472,9 @@ class OrgScopedRepository(Generic[ModelT]):
         if access_level == "role_based":
             return await self._check_role_access(entity)
 
+        if access_level == "app_permission":
+            return await self._check_app_permission_access(entity)
+
         if access_level == "private":
             entity_owner_id = getattr(entity, "owner_user_id", None)
             return entity_owner_id is not None and entity_owner_id == self.user_id
@@ -505,10 +508,6 @@ class OrgScopedRepository(Generic[ModelT]):
         if not self._has_role_table():
             return True
 
-        roles = await self._roles()
-        if not roles:
-            return False
-
         # Get entity's role IDs from the role junction table
         role_table = self.role_table
         entity_id_column = getattr(role_table, self.role_entity_id_column, None)
@@ -522,14 +521,61 @@ class OrgScopedRepository(Generic[ModelT]):
         if entity_id is None:
             return False
 
-        entity_roles_query = select(role_id_column).where(
-            entity_id_column == entity_id
-        )
-        result = await self.session.execute(entity_roles_query)
-        entity_role_ids = list(result.scalars().all())
+        roles = await self._roles()
+        if roles:
+            entity_roles_query = select(role_id_column).where(
+                entity_id_column == entity_id
+            )
+            result = await self.session.execute(entity_roles_query)
+            entity_role_ids = list(result.scalars().all())
+            if not roles.isdisjoint(entity_role_ids):
+                return True
 
-        # Check intersection
-        return not roles.isdisjoint(entity_role_ids)
+        # A group audience admits an actual, in-scope member; it never grants
+        # the group's roles.
+        from shared.role_group_access import is_group_audience_member
+
+        kind_by_role_table = {
+            "AppRole": "app",
+            "FormRole": "form",
+            "AgentRole": "agent",
+            "WorkflowRole": "workflow",
+        }
+        kind = kind_by_role_table.get(getattr(self.role_table, "__name__", ""), "")
+        if not kind:
+            return False
+        return await is_group_audience_member(
+            self.session,
+            user_id=self.user_id,
+            kind=kind,
+            entity_id=entity_id,
+            organization_id=getattr(entity, "organization_id", None),
+        )
+
+    async def _check_app_permission_access(self, entity: ModelT) -> bool:
+        """An opt-in App Permission audience: a mapped job role at this scope.
+
+        Management readers never pass through here for *use*: the App open
+        path re-checks the entry policy even for a Platform Admin."""
+        from src.services.app_permissions import load_policy, decision
+
+        entity_type = {
+            "Application": "app",
+            "Workflow": "workflow",
+            "Agent": "agent",
+        }.get(type(entity).__name__)
+        entity_id = getattr(entity, "id", None)
+        if entity_type is None or entity_id is None or self.user_id is None:
+            return False
+        policy = await load_policy(self.session, entity_type, entity_id)
+        if policy is None:
+            return False
+        return await decision(
+            self.session,
+            policy=policy,
+            user_id=self.user_id,
+            organization_id=getattr(entity, "organization_id", None),
+        )
 
     async def _roles(self) -> set[UUID]:
         if self.user_id is None:

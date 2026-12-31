@@ -593,6 +593,9 @@ async def test_automatic_upgrade_keeps_previous_artifacts_and_respects_setting(
         async def get(self, *_args):
             return app
 
+        async def execute(self, _statement):
+            return SimpleNamespace(scalars=lambda: SimpleNamespace(all=lambda: []))
+
         async def flush(self):
             events.append(("flush", None))
 

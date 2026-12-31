@@ -232,7 +232,12 @@ class TestGetV2DistAsset:
         from uuid import uuid4
 
         app_id = uuid4()
-        fake_app = SimpleNamespace(id=app_id, active_deployment_id=None, organization_id=None)
+        fake_app = SimpleNamespace(
+            id=app_id,
+            active_deployment_id=None,
+            organization_id=None,
+            access_level="authenticated",
+        )
 
         async def _fake_get_app(ctx, _app_id):
             return fake_app
@@ -308,7 +313,11 @@ async def test_manifest_viewer_can_read_stale_bundle_without_rebuilding(monkeypa
 
     app_id = uuid4()
     app = SimpleNamespace(
-        id=app_id, organization_id=uuid4(), app_model="inline_v1", dependencies={"dayjs": "1.11.0"},
+        id=app_id,
+        organization_id=uuid4(),
+        app_model="inline_v1",
+        dependencies={"dayjs": "1.11.0"},
+        access_level="authenticated",
     )
     ctx = SimpleNamespace(db=object(), user=object())
     loader = AsyncMock(return_value=app)

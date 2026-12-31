@@ -177,6 +177,7 @@ class TestAuthenticatedTierDenial:
         session.execute.side_effect = [
             _membership_result(uuid4()),  # user has a role...
             _rows_result([uuid4()]),  # ...but not one assigned to the entity
+            _rows_result([]),  # and no group audience matches
         ]
         repo = _FakeRbacRepo(
             session, org_id=entity.organization_id, user_id=uuid4(), is_external=True

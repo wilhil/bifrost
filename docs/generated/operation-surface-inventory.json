@@ -6006,6 +6006,272 @@
           "status": "intentionally_unsupported"
         },
         "rest": {
+          "operation_id": "rolegroups.list",
+          "status": "exact_parity"
+        },
+        "sdk": {
+          "binding": null,
+          "status": "missing_surface"
+        }
+      },
+      "operation": {
+        "action_scopes": [
+          "roles.read"
+        ],
+        "async_policy": "synchronous",
+        "audit_event": null,
+        "authorization_resolver": "roles.read in the Platform boundary",
+        "cli": null,
+        "exclusions": {
+          "cli": "Role-group authoring is UI/API-only in this change.",
+          "manifest": "Role groups are deployment-local and not exported to manifests.",
+          "mcp": "Role-group authoring is UI/API-only in this change.",
+          "native_builder": "Role groups are access-control metadata, not builder entities."
+        },
+        "manifest": null,
+        "mcp": null,
+        "native_builder": false,
+        "operation_id": "rolegroups.list",
+        "rest": {
+          "method": "GET",
+          "path": "/api/role-groups",
+          "request_model": null,
+          "response_model": "list[RoleGroupSummary]"
+        },
+        "side_effects": [],
+        "summary": "List role groups",
+        "target_kind": "platform"
+      }
+    },
+    {
+      "observed": {
+        "cli": {
+          "path": null,
+          "status": "intentionally_unsupported"
+        },
+        "manifest": {
+          "entity": null,
+          "status": "intentionally_unsupported"
+        },
+        "mcp": {
+          "name": null,
+          "status": "intentionally_unsupported"
+        },
+        "rest": {
+          "operation_id": "rolegroups.create",
+          "status": "exact_parity"
+        },
+        "sdk": {
+          "binding": null,
+          "status": "missing_surface"
+        }
+      },
+      "operation": {
+        "action_scopes": [
+          "roles.readwrite"
+        ],
+        "async_policy": "synchronous",
+        "audit_event": "rolegroup.create",
+        "authorization_resolver": "roles.readwrite in the Platform boundary",
+        "cli": null,
+        "exclusions": {
+          "cli": "Role-group authoring is UI/API-only in this change.",
+          "manifest": "Role groups are deployment-local and not exported to manifests.",
+          "mcp": "Role-group authoring is UI/API-only in this change.",
+          "native_builder": "Role groups are access-control metadata, not builder entities."
+        },
+        "manifest": null,
+        "mcp": null,
+        "native_builder": false,
+        "operation_id": "rolegroups.create",
+        "rest": {
+          "method": "POST",
+          "path": "/api/role-groups",
+          "request_model": "RoleGroupCreate",
+          "response_model": "RoleGroupDetail"
+        },
+        "side_effects": [
+          "persist the role-group definition"
+        ],
+        "summary": "Create a role group",
+        "target_kind": "platform"
+      }
+    },
+    {
+      "observed": {
+        "cli": {
+          "path": null,
+          "status": "intentionally_unsupported"
+        },
+        "manifest": {
+          "entity": null,
+          "status": "intentionally_unsupported"
+        },
+        "mcp": {
+          "name": null,
+          "status": "intentionally_unsupported"
+        },
+        "rest": {
+          "operation_id": "rolegroups.get",
+          "status": "exact_parity"
+        },
+        "sdk": {
+          "binding": null,
+          "status": "missing_surface"
+        }
+      },
+      "operation": {
+        "action_scopes": [
+          "roles.read"
+        ],
+        "async_policy": "synchronous",
+        "audit_event": null,
+        "authorization_resolver": "roles.read in the Platform boundary",
+        "cli": null,
+        "exclusions": {
+          "cli": "Role-group authoring is UI/API-only in this change.",
+          "manifest": "Role groups are deployment-local and not exported to manifests.",
+          "mcp": "Role-group authoring is UI/API-only in this change.",
+          "native_builder": "Role groups are access-control metadata, not builder entities."
+        },
+        "manifest": null,
+        "mcp": null,
+        "native_builder": false,
+        "operation_id": "rolegroups.get",
+        "rest": {
+          "method": "GET",
+          "path": "/api/role-groups/{group_id}",
+          "request_model": null,
+          "response_model": "RoleGroupDetail"
+        },
+        "side_effects": [],
+        "summary": "Get one role group",
+        "target_kind": "resource"
+      }
+    },
+    {
+      "observed": {
+        "cli": {
+          "path": null,
+          "status": "intentionally_unsupported"
+        },
+        "manifest": {
+          "entity": null,
+          "status": "intentionally_unsupported"
+        },
+        "mcp": {
+          "name": null,
+          "status": "intentionally_unsupported"
+        },
+        "rest": {
+          "operation_id": "rolegroups.update",
+          "status": "exact_parity"
+        },
+        "sdk": {
+          "binding": null,
+          "status": "missing_surface"
+        }
+      },
+      "operation": {
+        "action_scopes": [
+          "roles.readwrite"
+        ],
+        "async_policy": "synchronous",
+        "audit_event": "rolegroup.update",
+        "authorization_resolver": "roles.readwrite in the Platform boundary",
+        "cli": null,
+        "exclusions": {
+          "cli": "Role-group authoring is UI/API-only in this change.",
+          "manifest": "Role groups are deployment-local and not exported to manifests.",
+          "mcp": "Role-group authoring is UI/API-only in this change.",
+          "native_builder": "Role groups are access-control metadata, not builder entities."
+        },
+        "manifest": null,
+        "mcp": null,
+        "native_builder": false,
+        "operation_id": "rolegroups.update",
+        "rest": {
+          "method": "PATCH",
+          "path": "/api/role-groups/{group_id}",
+          "request_model": "RoleGroupUpdate",
+          "response_model": "RoleGroupDetail"
+        },
+        "side_effects": [
+          "update the role-group definition"
+        ],
+        "summary": "Update a role group",
+        "target_kind": "resource"
+      }
+    },
+    {
+      "observed": {
+        "cli": {
+          "path": null,
+          "status": "intentionally_unsupported"
+        },
+        "manifest": {
+          "entity": null,
+          "status": "intentionally_unsupported"
+        },
+        "mcp": {
+          "name": null,
+          "status": "intentionally_unsupported"
+        },
+        "rest": {
+          "operation_id": "rolegroups.roles",
+          "status": "exact_parity"
+        },
+        "sdk": {
+          "binding": null,
+          "status": "missing_surface"
+        }
+      },
+      "operation": {
+        "action_scopes": [
+          "roles.readwrite"
+        ],
+        "async_policy": "synchronous",
+        "audit_event": "rolegroup.roles.replace",
+        "authorization_resolver": "roles.readwrite in the Platform boundary",
+        "cli": null,
+        "exclusions": {
+          "cli": "Role-group authoring is UI/API-only in this change.",
+          "manifest": "Role groups are deployment-local and not exported to manifests.",
+          "mcp": "Role-group authoring is UI/API-only in this change.",
+          "native_builder": "Role groups are access-control metadata, not builder entities."
+        },
+        "manifest": null,
+        "mcp": null,
+        "native_builder": false,
+        "operation_id": "rolegroups.roles",
+        "rest": {
+          "method": "PUT",
+          "path": "/api/role-groups/{group_id}/roles",
+          "request_model": "RoleGroupRolesUpdate",
+          "response_model": "RoleGroupDetail"
+        },
+        "side_effects": [
+          "replace the role-group membership"
+        ],
+        "summary": "Replace a role group's roles",
+        "target_kind": "resource"
+      }
+    },
+    {
+      "observed": {
+        "cli": {
+          "path": null,
+          "status": "intentionally_unsupported"
+        },
+        "manifest": {
+          "entity": null,
+          "status": "intentionally_unsupported"
+        },
+        "mcp": {
+          "name": null,
+          "status": "intentionally_unsupported"
+        },
+        "rest": {
           "operation_id": "roles.users.list",
           "status": "exact_parity"
         },
@@ -11969,7 +12235,7 @@
     "cli": 217,
     "manifest": 16,
     "mcp": 111,
-    "rest": 819,
+    "rest": 830,
     "sdk": 22
   },
   "schema_version": 1,
@@ -13834,6 +14100,20 @@
       {
         "method": "GET",
         "operation_id": "",
+        "path": "/api/app-permission-policies/{entity_type}/{entity_id}",
+        "reason": "REST operation has not entered the canonical operation catalog yet.",
+        "status": "missing_surface"
+      },
+      {
+        "method": "PUT",
+        "operation_id": "",
+        "path": "/api/app-permission-policies/{entity_type}/{entity_id}",
+        "reason": "REST operation has not entered the canonical operation catalog yet.",
+        "status": "missing_surface"
+      },
+      {
+        "method": "GET",
+        "operation_id": "",
         "path": "/api/app-sdk/assets/{fingerprint}.js",
         "reason": "REST operation has not entered the canonical operation catalog yet.",
         "status": "missing_surface"
@@ -13982,6 +14262,27 @@
         "method": "GET",
         "operation_id": "",
         "path": "/api/applications/{app_id}/source",
+        "reason": "REST operation has not entered the canonical operation catalog yet.",
+        "status": "missing_surface"
+      },
+      {
+        "method": "GET",
+        "operation_id": "",
+        "path": "/api/applications/{application_id}/my-permissions",
+        "reason": "REST operation has not entered the canonical operation catalog yet.",
+        "status": "missing_surface"
+      },
+      {
+        "method": "GET",
+        "operation_id": "",
+        "path": "/api/applications/{application_id}/permissions",
+        "reason": "REST operation has not entered the canonical operation catalog yet.",
+        "status": "missing_surface"
+      },
+      {
+        "method": "PUT",
+        "operation_id": "",
+        "path": "/api/applications/{application_id}/permissions/{key}",
         "reason": "REST operation has not entered the canonical operation catalog yet.",
         "status": "missing_surface"
       },
@@ -16180,6 +16481,13 @@
         "method": "POST",
         "operation_id": "",
         "path": "/api/sdk/ai/stream",
+        "reason": "REST operation has not entered the canonical operation catalog yet.",
+        "status": "missing_surface"
+      },
+      {
+        "method": "POST",
+        "operation_id": "",
+        "path": "/api/sdk/app-permissions/require",
         "reason": "REST operation has not entered the canonical operation catalog yet.",
         "status": "missing_surface"
       },

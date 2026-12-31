@@ -452,6 +452,8 @@ EXPECTED_CONTRACT_FINGERPRINT = (
     # CLI shapes and MIN_CLI_VERSION remain unchanged.
     # Browser frame sign-in adds shared DTOs without changing a CLI/SDK wire shape.
     # #1339 adds read-only worker inventory DTOs; existing CLI contracts are unchanged.
+    # Role groups and App-defined permissions add optional group_ids fields and
+    # new role-group / app-permission routes; existing CLI shapes are unchanged.
     # Addressed agent intake and the optional worker drain acknowledgement are additive.
     # Magic login and its optional presentation branding are additive.
     # Browser-only magic login settings models are also additive.
@@ -473,7 +475,7 @@ EXPECTED_CONTRACT_FINGERPRINT = (
     # Optional setup history and replacement credentials preserve existing CLI requests.
     # Provider discovery metadata and explicit webhook repair are additive.
     # Optional agent knowledge destinations and namespace creation default to no writes.
-    "644dbcdb8cc7b5242bd275e8b5dcca46bffdf40d4c8f3368589e1dc4ce365d9b"
+    "04a8db9824e2ac22272c68e1e7f4f286db8311d29b09202c04014f43ae970f9b"
 )
 
 

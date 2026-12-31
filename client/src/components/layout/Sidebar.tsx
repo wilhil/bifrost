@@ -11,6 +11,7 @@ import {
 	FileCode,
 	Key,
 	UserCog,
+	UsersRound,
 	Settings as SettingsIcon,
 	X,
 	Stethoscope,
@@ -194,6 +195,12 @@ const navSections: NavSection[] = [
 				title: "Roles",
 				href: "/roles",
 				icon: UserCog,
+				requiresPermission: { permission: "roles.read", at: "global" },
+			},
+			{
+				title: "Role Groups",
+				href: "/role-groups",
+				icon: UsersRound,
 				requiresPermission: { permission: "roles.read", at: "global" },
 			},
 			{

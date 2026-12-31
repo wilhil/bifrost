@@ -24,6 +24,7 @@ class ApplicationCreate(BaseModel):
     app_model: str = Field(default="inline_v1")
     connection_requirements: list[ApplicationConnectionRequirement] = Field(default_factory=list)
     role_ids: list[UUID] = Field(default_factory=list)
+    group_ids: list[UUID] = Field(default_factory=list)
     organization_id: UUID | None = Field(default=None)
 
 
@@ -38,3 +39,4 @@ class ApplicationUpdate(BaseModel):
     access_level: str | None = Field(default=None)
     connection_requirements: list[ApplicationConnectionRequirement] | None = None
     role_ids: list[UUID] | None = Field(default=None)
+    group_ids: list[UUID] | None = Field(default=None)

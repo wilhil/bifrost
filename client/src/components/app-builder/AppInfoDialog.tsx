@@ -64,6 +64,9 @@ import { Badge } from "@/components/ui/badge";
 import { AccessLevelSelect } from "@/components/access/AccessLevelSelect";
 import { term, useTerminology } from "@/lib/terminology";
 import { useRoles } from "@/hooks/useRoles";
+import { AppPermissionPolicyField } from "@/components/access/AppPermissionPolicyField";
+import { AppPermissionsPanel, type AppPermissionsPanelHandle } from "@/components/access/AppPermissionsPanel";
+import { RoleGroupMultiSelect } from "@/components/access/RoleGroupMultiSelect";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAuthorization } from "@/services/authorization";
 import { orgTarget } from "@/lib/authorization";
@@ -105,8 +108,9 @@ const formSchema = z.object({
 		),
 	description: z.string().optional(),
 	organization_id: z.string().nullable(),
-	access_level: z.enum(["authenticated", "everyone", "role_based"]),
+	access_level: z.enum(["authenticated", "everyone", "role_based", "app_permission"]),
 	role_ids: z.array(z.string()),
+	group_ids: z.array(z.string()),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -132,6 +136,7 @@ export function AppInfoDialog({
 	const [deleteError, setDeleteError] = useState(false);
 	const initializedSession = useRef<string | null>(null);
 	const rolesTriggerRef = useRef<HTMLButtonElement>(null);
+	const permissionsRef = useRef<AppPermissionsPanelHandle>(null);
 	const [saving, setSaving] = useState(false);
 	const [saveError, setSaveError] = useState(false);
 	const terminology = useTerminology();
@@ -175,6 +180,7 @@ export function AppInfoDialog({
 			organization_id: defaultOrgId,
 			access_level: "role_based",
 			role_ids: [],
+			group_ids: [],
 		},
 	});
 
@@ -230,9 +236,12 @@ export function AppInfoDialog({
 				organization_id: existingApp.organization_id ?? null,
 				access_level:
 					(existingApp.access_level as
-						"authenticated" | "everyone" | "role_based") ||
-					"authenticated",
+						| "authenticated"
+						| "everyone"
+						| "role_based"
+						| "app_permission") || "authenticated",
 				role_ids: existingApp.role_ids ?? [],
+				group_ids: existingApp.group_ids ?? [],
 			});
 		} else if (!isEditing) {
 			form.reset({
@@ -242,6 +251,7 @@ export function AppInfoDialog({
 				organization_id: defaultOrgId,
 				access_level: "role_based",
 				role_ids: [],
+				group_ids: [],
 			});
 		}
 	}, [existingApp, isEditing, appSlug, form, open, defaultOrgId]);
@@ -299,9 +309,16 @@ export function AppInfoDialog({
 						description: values.description || null,
 						access_level: values.access_level,
 						role_ids: values.role_ids,
+						group_ids: values.group_ids,
 						scope: values.organization_id ?? "global",
 					},
 				});
+				const mappingsSaved = await permissionsRef.current?.save();
+				if (mappingsSaved === false) {
+					savingRef.current = false;
+					setSaving(false);
+					return;
+				}
 				savingRef.current = false;
 				handleClose();
 
@@ -318,6 +335,7 @@ export function AppInfoDialog({
 						access_level: values.access_level,
 						app_model: "inline_v1",
 						role_ids: values.role_ids,
+						group_ids: values.group_ids,
 						organization_id: values.organization_id || null,
 					},
 				});
@@ -578,6 +596,7 @@ export function AppInfoDialog({
 														onValueChange={
 															field.onChange
 														}
+														includeAppPermission
 													/>
 												</FormControl>
 												<FormDescription>
@@ -780,6 +799,42 @@ export function AppInfoDialog({
 												</FormItem>
 											)}
 										/>
+									)}
+
+									{accessLevel === "role_based" && (
+										<div className="space-y-2">
+											<FormLabel>Role groups</FormLabel>
+											<RoleGroupMultiSelect
+												value={form.watch("group_ids")}
+												onChange={(ids) =>
+													form.setValue("group_ids", ids, {
+														shouldDirty: true,
+													})
+												}
+											/>
+											<FormDescription>
+												Members of these groups can also access the
+												application. A group never grants its roles.
+											</FormDescription>
+										</div>
+									)}
+
+									{isEditing && existingApp && (
+										<div className="space-y-3">
+											{accessLevel === "app_permission" && (
+												<AppPermissionPolicyField
+													entityType="app"
+													entityId={existingApp.id}
+												/>
+											)}
+											<div className="space-y-2">
+												<FormLabel>App Permissions</FormLabel>
+												<AppPermissionsPanel
+													ref={permissionsRef}
+													applicationId={existingApp.id}
+												/>
+											</div>
+										</div>
 									)}
 
 									{isEditing && existingApp && (

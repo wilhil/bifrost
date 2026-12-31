@@ -66,6 +66,16 @@ async def rebuild_application_from_source(
 
     try:
         try:
+            from src.services.app_permissions import (
+                AppPermissionError,
+                parse_declarations,
+                sync_declarations,
+            )
+
+            try:
+                declarations = await asyncio.to_thread(parse_declarations, source.files)
+            except AppPermissionError as exc:
+                raise PlatformJobFailure("invalid_app_permissions", exc.detail) from exc
             sdk_metadata = await asyncio.to_thread(current_sdk_metadata)
             if not sdk_metadata.fingerprint or sdk_metadata.contract_version is None:
                 raise PlatformJobFailure(
@@ -175,6 +185,12 @@ async def rebuild_application_from_source(
                 )
             old_deployment_id = app.active_deployment_id
             deployed_at = datetime.now(timezone.utc)
+            # Declarations travel with the build; only a successful activation
+            # reconciles them. Removed keys retire and their grants are
+            # cleared, so a later rollback cannot revive an old grant.
+            await sync_declarations(
+                db, application_id=app_id, declarations=declarations
+            )
             provenance_values = {
                 "active_deployment_id": deployment_id,
                 "deployed_at": deployed_at,

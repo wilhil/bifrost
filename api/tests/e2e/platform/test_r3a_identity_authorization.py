@@ -262,11 +262,19 @@ class TestPlatformOperator:
         assert summary["is_platform_admin"] is False
         assert summary["home_organization_id"] == str(PROVIDER_ORG_ID)
         assert summary["home_organization_name"]
-        assert {"permission": "users.readwrite", "boundary": {"kind": "managed_organizations", "organization_id": None}} in summary["grants"]
+        assert any(
+            grant["permission"] == "users.readwrite"
+            and grant["boundary"] == {"kind": "managed_organizations", "organization_id": None}
+            for grant in summary["grants"]
+        )
         assert e2e_client.get(f"/api/organizations/{PROVIDER_ORG_ID}", headers=world["operator"].headers).status_code == 403
         admin = _ok(e2e_client.get("/auth/authorization", headers=platform_admin.headers))
         assert admin["is_platform_admin"] is True
-        assert {"permission": "*", "boundary": {"kind": "platform", "organization_id": None}} in admin["grants"]
+        assert any(
+            grant["permission"] == "*"
+            and grant["boundary"] == {"kind": "platform", "organization_id": None}
+            for grant in admin["grants"]
+        )
         assert not any(g["permission"] == "secrets.read" for g in admin["grants"])
 
 

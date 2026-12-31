@@ -26,6 +26,7 @@ from src.models.orm.agent_runs import AgentRun
 from src.models.orm.agents import Agent
 from src.models.orm.executions import Execution
 from src.models.orm.organizations import Organization
+from src.models.orm.role_groups import RoleGroup, RoleGroupRole, UserRoleGroup, UserRoleGroupBoundary
 from src.models.orm.services import ServiceAttempt, ServiceDefinition
 from src.models.orm.solutions import Solution
 from src.models.orm.users import Role, RolePermission, User, UserRole, UserRoleBoundary
@@ -88,6 +89,34 @@ class World:
 
     async def platform_admin(self, user: User) -> None:
         await self.assign(user, PLATFORM_ADMIN_ROLE_ID, ("platform", None))
+
+    async def role_group(
+        self, user: User, role: Role, *boundaries: tuple[str, UUID | None]
+    ) -> RoleGroup:
+        """Give ``user`` a group that confers ``role`` at the boundaries."""
+        group = await self._add(
+            RoleGroup(name=f"Token Group {uuid4().hex[:8]}", created_by="token-test")
+        )
+        self.session.add(
+            RoleGroupRole(group_id=group.id, role_id=role.id, assigned_by="token-test")
+        )
+        self.session.add(
+            UserRoleGroup(user_id=user.id, group_id=group.id, assigned_by="token-test")
+        )
+        await self.session.flush()
+        self.session.add_all(
+            [
+                UserRoleGroupBoundary(
+                    user_id=user.id,
+                    group_id=group.id,
+                    kind=kind,
+                    organization_id=organization,
+                )
+                for kind, organization in boundaries
+            ]
+        )
+        await self.session.flush()
+        return group
 
     async def solution(self, organization: Organization, *, status: str = "active") -> Solution:
         return await self._add(

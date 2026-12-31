@@ -134,6 +134,7 @@ async def bifrost_form_create(
     allowed_query_params: list[str] | None = None,
     access_level: str | None = None,
     role_ids: list[str] | None = None,
+    group_ids: list[str] | None = None,
     scope: str | None = None,
     layout: dict[str, Any] | None = None,
     show_execution_after_signed_embed: bool = False,
@@ -157,6 +158,7 @@ async def bifrost_form_create(
         "form_schema": {"fields": fields, "layout": layout} if fields is not None else None,
         "access_level": access_level or "role_based",
         "role_ids": role_ids,
+        "group_ids": group_ids,
     }
     try:
         body = await _assemble_form_body(context, body_fields, is_update=False, scope=scope)
@@ -184,6 +186,7 @@ async def bifrost_form_update(
     is_active: bool | None = cast(bool | None, _UNSET),
     access_level: str | None = cast(str | None, _UNSET),
     role_ids: list[str] | None = cast(list[str] | None, _UNSET),
+    group_ids: list[str] | None = cast(list[str] | None, _UNSET),
     clear_roles: bool | None = cast(bool | None, _UNSET),
     scope: str | None = None,
     layout: dict[str, Any] | None = cast(dict[str, Any] | None, _UNSET),
@@ -219,6 +222,7 @@ async def bifrost_form_update(
         "is_active": is_active,
         "access_level": access_level,
         "role_ids": role_ids,
+        "group_ids": group_ids,
         "clear_roles": clear_roles,
     }
     body_fields = {name: value for name, value in values.items() if value is not _UNSET}

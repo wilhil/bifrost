@@ -43,6 +43,7 @@ from src.models.orm.applications import Application
 from src.routers.applications import (
     get_application_by_id_or_404 as _get_application_by_id_or_404,
     get_application_for_write_or_404 as _get_application_for_write_or_404,
+    require_app_entry,
 )
 from src.services.app_storage import AppStorageService
 from src.services.repo_storage import RepoStorage
@@ -544,6 +545,7 @@ async def get_bundle_manifest(
     # The manifest bootstraps the running app, just like its dist/assets.
     # Source reads remain behind get_application_or_404 (apps.read).
     app = await _get_application_by_id_or_404(ctx, app_id)
+    await require_app_entry(ctx, app)
     app_storage = AppStorageService()
     storage_mode = "preview" if mode == FileMode.draft else "live"
     app_id_str = str(app.id)
@@ -717,6 +719,7 @@ async def get_bundle_asset(
     from fastapi.responses import Response
 
     app = await _get_application_by_id_or_404(ctx, app_id)
+    await require_app_entry(ctx, app)
     app_storage = AppStorageService()
     storage_mode = "preview" if mode == FileMode.draft else "live"
 
@@ -765,6 +768,7 @@ async def get_v2_dist_asset(
     from src.services.solutions.app_build import SolutionAppBuilder
 
     app = await _get_application_by_id_or_404(ctx, app_id)
+    await require_app_entry(ctx, app)
     rel = path or "index.html"
     try:
         data = await SolutionAppBuilder().read_dist(

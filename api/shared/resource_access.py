@@ -155,8 +155,40 @@ class ResourceAccessResolver:
         if level == "authenticated":
             return self.caller.ctx is not None and not self.caller.ctx.is_external
         if level != "role_based":
+            if level == "app_permission":
+                return await self._is_app_permission_member(kind, resource)
             return False
-        return await self._has_matching_role(kind, resource)
+        return await self._has_matching_role(kind, resource) or await self._is_group_audience_member(
+            kind, resource
+        )
+
+    async def _is_group_audience_member(
+        self, kind: ResourceKind, resource: Resource
+    ) -> bool:
+        from shared.role_group_access import is_group_audience_member
+
+        return await is_group_audience_member(
+            self.session,
+            user_id=_original_user_id(self.caller),
+            kind=kind.value,
+            entity_id=resource.id,
+            organization_id=resource.organization_id,
+        )
+
+    async def _is_app_permission_member(
+        self, kind: ResourceKind, resource: Resource
+    ) -> bool:
+        from src.services.app_permissions import decision, load_policy
+
+        policy = await load_policy(self.session, kind.value, resource.id)
+        if policy is None:
+            return False
+        return await decision(
+            self.session,
+            policy=policy,
+            user_id=_original_user_id(self.caller),
+            organization_id=resource.organization_id,
+        )
 
     async def _has_matching_role(
         self, kind: ResourceKind, resource: Resource

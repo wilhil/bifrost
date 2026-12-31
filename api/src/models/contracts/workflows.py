@@ -186,6 +186,13 @@ class RegisterWorkflowRequest(BaseModel):
             "reactivating; pass an empty list to clear."
         ),
     )
+    group_ids: list[str] | None = Field(
+        default=None,
+        description=(
+            "Role group IDs for role_based access. Omit to leave unchanged when "
+            "reactivating; pass an empty list to clear."
+        ),
+    )
 
 
 class RegisterWorkflowResponse(BaseModel):
@@ -295,6 +302,13 @@ class WorkflowUpdateRequest(BaseModel):
             "set, role_ids wins."
         ),
     )
+    group_ids: list[str] | None = Field(
+        default=None,
+        description=(
+            "Role group IDs for role_based access (bulk replaces existing group "
+            "assignments when provided)."
+        ),
+    )
     run_identity_id: UUID | None = Field(
         default=None,
         description="Identity this workflow runs as when no person starts it. Null = its organization's default identity.",
@@ -402,6 +416,9 @@ class WorkflowUpdateRequest(BaseModel):
 class WorkflowRolesResponse(BaseModel):
     """Response model for getting roles assigned to a workflow."""
     role_ids: list[str] = Field(..., description="List of role IDs assigned to the workflow")
+    group_ids: list[str] = Field(
+        default_factory=list, description="Role group IDs assigned to the workflow"
+    )
 
 
 class AssignRolesToWorkflowRequest(BaseModel):

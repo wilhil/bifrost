@@ -33,6 +33,7 @@ from src.core.log_safety import log_safe
 from src.core.org_filter import OrgFilterType
 from src.models import Workflow
 from src.models.orm.workflow_roles import WorkflowRole
+from src.models.orm.role_groups import WorkflowRoleGroup
 from src.repositories.org_scoped import OrgScopedRepository
 
 if TYPE_CHECKING:
@@ -410,10 +411,12 @@ class WorkflowRepository(OrgScopedRepository[Workflow]):
         then a single IN-filtered join for the role assignments of every
         role_based candidate in the input.
         """
+        from shared.role_group_access import effective_group_ids
         from shared.workflow_access import user_can_access_workflow
 
         role_based_ids = [w.id for w in workflows if w.access_level == "role_based"]
         workflow_role_ids: dict[UUID, set[UUID]] = {}
+        workflow_group_ids: dict[UUID, set[UUID]] = {}
         if role_based_ids:
             result = await self.session.execute(
                 select(WorkflowRole.workflow_id, WorkflowRole.role_id).where(
@@ -422,6 +425,22 @@ class WorkflowRepository(OrgScopedRepository[Workflow]):
             )
             for workflow_id, role_id in result.all():
                 workflow_role_ids.setdefault(workflow_id, set()).add(role_id)
+            result = await self.session.execute(
+                select(WorkflowRoleGroup.workflow_id, WorkflowRoleGroup.group_id).where(
+                    WorkflowRoleGroup.workflow_id.in_(role_based_ids)
+                )
+            )
+            for workflow_id, group_id in result.all():
+                workflow_group_ids.setdefault(workflow_id, set()).add(group_id)
+
+        # Membership is boundary-aware: one lookup per distinct scope in the
+        # candidate set (the repository org and Global), never per workflow.
+        membership_by_org: dict[UUID | None, frozenset[UUID]] = {}
+        if self.user_id is not None and workflow_group_ids:
+            for org in {self.org_id, None}:
+                membership_by_org[org] = await effective_group_ids(
+                    self.session, self.user_id, org
+                )
 
         return [
             w
@@ -429,8 +448,10 @@ class WorkflowRepository(OrgScopedRepository[Workflow]):
             if user_can_access_workflow(
                 access_level=w.access_level,
                 is_external=self.is_external,
-                user_role_ids=await self._roles_at(w.organization_id) if w.id in workflow_role_ids else set(),
+                user_role_ids=await self._roles() if w.id in workflow_role_ids else set(),
                 workflow_role_ids=workflow_role_ids.get(w.id, set()),
+                user_group_ids=membership_by_org.get(w.organization_id, frozenset()),
+                workflow_group_ids=workflow_group_ids.get(w.id, set()),
             )
         ]
 

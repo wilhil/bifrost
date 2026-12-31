@@ -52,6 +52,7 @@ from src.models import (
 )
 from src.models import Workflow as WorkflowORM
 from src.models.orm.workflow_roles import WorkflowRole
+from src.models.orm.role_groups import WorkflowRoleGroup
 from src.models.orm.forms import Form, FormField
 from src.models.orm.applications import Application
 from src.models.orm.agents import Agent, AgentTool
@@ -706,10 +707,10 @@ async def register_workflow(
         )
 
     # Validate access_level early so we don't half-register on a typo
-    if request.access_level is not None and request.access_level not in ("authenticated", "everyone", "role_based"):
+    if request.access_level is not None and request.access_level not in ("authenticated", "everyone", "role_based", "app_permission"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid access_level: '{request.access_level}'. Must be 'authenticated', 'everyone', or 'role_based'",
+            detail=f"Invalid access_level: '{request.access_level}'. Must be 'authenticated', 'everyone', 'role_based', or 'app_permission'",
         )
 
     # Parse role_ids and verify they exist before any DB mutation
@@ -759,6 +760,21 @@ async def register_workflow(
     if request.role_ids is not None:
         await _replace_workflow_roles(db, workflow_id, role_uuids, user.email)
         await db.flush()
+    if request.group_ids is not None:
+        from shared.role_group_bindings import AudienceGroupError, replace_audience_groups
+
+        try:
+            await replace_audience_groups(
+                db,
+                kind="workflow",
+                entity_id=workflow_id,
+                group_ids=[UUID(gid) for gid in request.group_ids],
+                assigned_by=user.email,
+            )
+        except (ValueError, AudienceGroupError) as exc:
+            raise HTTPException(
+                status_code=getattr(exc, "status_code", 400), detail=str(exc)
+            ) from None
 
     # 5. Run indexer to enrich with content-derived fields
     indexer = WorkflowIndexer(db)
@@ -923,10 +939,10 @@ async def update_workflow(
 
         # Update access_level if provided
         if request.access_level is not None:
-            if request.access_level not in ("authenticated", "everyone", "role_based"):
+            if request.access_level not in ("authenticated", "everyone", "role_based", "app_permission"):
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Invalid access_level: '{request.access_level}'. Must be 'authenticated', 'everyone', or 'role_based'",
+                    detail=f"Invalid access_level: '{request.access_level}'. Must be 'authenticated', 'everyone', 'role_based', or 'app_permission'",
                 )
             workflow.access_level = request.access_level
 
@@ -948,6 +964,22 @@ async def update_workflow(
             # Also set to role_based access level (effectively no access)
             workflow.access_level = "role_based"
             logger.info(f"Cleared all role assignments for workflow '{log_safe(workflow.name)}'")
+
+        if request.group_ids is not None:
+            from shared.role_group_bindings import AudienceGroupError, replace_audience_groups
+
+            try:
+                await replace_audience_groups(
+                    db,
+                    kind="workflow",
+                    entity_id=workflow_id,
+                    group_ids=[UUID(gid) for gid in request.group_ids],
+                    assigned_by=user.email,
+                )
+            except (ValueError, AudienceGroupError) as exc:
+                raise HTTPException(
+                    status_code=getattr(exc, "status_code", 400), detail=str(exc)
+                ) from None
 
         # Update MCP tool name if provided. ``function_name`` remains the
         # source-code identity used for path::function references.
@@ -1528,8 +1560,12 @@ async def get_workflow_roles(
         select(WorkflowRole.role_id).where(WorkflowRole.workflow_id == workflow_id)
     )
     role_ids = [str(rid) for rid in result.scalars().all()]
+    group_result = await db.execute(
+        select(WorkflowRoleGroup.group_id).where(WorkflowRoleGroup.workflow_id == workflow_id)
+    )
+    group_ids = [str(gid) for gid in group_result.scalars().all()]
 
-    return WorkflowRolesResponse(role_ids=role_ids)
+    return WorkflowRolesResponse(role_ids=role_ids, group_ids=group_ids)
 
 
 @router.post(

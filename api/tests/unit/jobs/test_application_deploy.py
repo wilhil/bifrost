@@ -189,6 +189,9 @@ async def test_deploy_atomically_activates_then_removes_old_artifact(
             assert requested_id == app_id
             return app
 
+        async def execute(self, _statement):
+            return SimpleNamespace(scalars=lambda: SimpleNamespace(all=lambda: []))
+
         async def flush(self):
             events.append(("flush", app.active_deployment_id))
 

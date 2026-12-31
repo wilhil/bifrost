@@ -374,7 +374,10 @@ async def test_shared_rebuild_does_not_persist_solution_source(
             events.append(("core_update", app.active_deployment_id))
             app.active_deployment_id = new_id
             app.sdk_fingerprint = "new-fp"
-            return SimpleNamespace(rowcount=1)
+            return SimpleNamespace(
+                rowcount=1,
+                scalars=lambda: SimpleNamespace(all=lambda: []),
+            )
 
         async def flush(self):
             events.append(("flush", app.active_deployment_id))

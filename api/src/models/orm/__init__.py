@@ -41,6 +41,12 @@ from src.models.orm.federated_credentials import FederatedCredential
 from src.models.orm.human_sessions import HumanAuthSession
 from src.models.orm.magic_login import MagicLoginLink
 from src.models.orm.app_roles import AppRole
+from src.models.orm.app_permissions import (
+    AppPermissionDefinition,
+    AppPermissionGrant,
+    AppPermissionPolicy,
+)
+from src.models.orm.app_permission_groups import AppPermissionGroupGrant
 from src.models.orm.applications import Application
 from src.models.orm.audit import AuditLog
 from src.models.orm.audit_archive import AuditArchiveSegment
@@ -77,6 +83,16 @@ from src.models.orm.solution_export_jobs import SolutionExportJob
 from src.models.orm.custom_claims import CustomClaim
 from src.models.orm.tables import Document, Table
 from src.models.orm.users import Role, RolePermission, User, UserRole, UserRoleBoundary
+from src.models.orm.role_groups import (
+    AgentRoleGroup,
+    AppRoleGroup,
+    FormRoleGroup,
+    RoleGroup,
+    RoleGroupRole,
+    UserRoleGroup,
+    UserRoleGroupBoundary,
+    WorkflowRoleGroup,
+)
 from src.models.orm.user_invites import UserInvite
 from src.models.orm.identity_providers import (
     IdentityProvider,
@@ -153,6 +169,10 @@ __all__ = [
     "SystemDiagnosticLog",
     "AppEmbedSecret",
     "AppRole",
+    "AppPermissionDefinition",
+    "AppPermissionGrant",
+    "AppPermissionPolicy",
+    "AppPermissionGroupGrant",
     "FederatedCredential",
     # Users and Roles
     "User",
@@ -160,6 +180,14 @@ __all__ = [
     "RolePermission",
     "UserRole",
     "UserRoleBoundary",
+    "RoleGroup",
+    "RoleGroupRole",
+    "UserRoleGroup",
+    "UserRoleGroupBoundary",
+    "AppRoleGroup",
+    "FormRoleGroup",
+    "AgentRoleGroup",
+    "WorkflowRoleGroup",
     "UserInvite",
     "IdentityProvider",
     "IdentityProviderGroup",

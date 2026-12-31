@@ -63,6 +63,8 @@ import {
 	PERSONAL_SCOPE,
 } from "@/components/forms/OrganizationSelect";
 import { AccessLevelSelect } from "@/components/access/AccessLevelSelect";
+import { AppPermissionPolicyField } from "@/components/access/AppPermissionPolicyField";
+import { RoleGroupMultiSelect } from "@/components/access/RoleGroupMultiSelect";
 
 import {
 	CARD_SURFACE,
@@ -107,12 +109,14 @@ const formSchema = z.object({
 		"authenticated",
 		"everyone",
 		"role_based",
+		"app_permission",
 	]),
 	organization_id: z.string().nullable(),
 	tool_ids: z.array(z.string()),
 	system_tools: z.array(z.string()),
 	delegated_agent_ids: z.array(z.string()),
 	role_ids: z.array(z.string()),
+	group_ids: z.array(z.string()),
 	knowledge_sources: z.array(z.string()),
 	knowledge_write_destinations: z.array(z.string().trim().min(1).max(255)),
 	allow_knowledge_namespace_creation: z.boolean(),
@@ -245,6 +249,7 @@ export function AgentSettingsTab({
 				organization_id?: string | null;
 				system_tools?: string[];
 				mcp_connection_ids?: string[];
+				group_ids?: string[];
 				llm_profile_id?: string | null;
 				llm_max_tokens?: number | null;
 				max_iterations?: number | null;
@@ -258,12 +263,13 @@ export function AgentSettingsTab({
 					"chat",
 				]) as AgentChannel[],
 				access_level: (a.access_level ?? "role_based") as
-					"private" | "authenticated" | "everyone" | "role_based",
+					"private" | "authenticated" | "everyone" | "role_based" | "app_permission",
 				organization_id: a.organization_id ?? null,
 				tool_ids: a.tool_ids ?? [],
 				system_tools: a.system_tools ?? [],
 				delegated_agent_ids: a.delegated_agent_ids ?? [],
 				role_ids: a.role_ids ?? [],
+				group_ids: a.group_ids ?? [],
 				knowledge_sources: a.knowledge_sources ?? [],
 				knowledge_write_destinations:
 					a.knowledge_write_destinations ?? [],
@@ -288,6 +294,7 @@ export function AgentSettingsTab({
 			system_tools: [],
 			delegated_agent_ids: [],
 			role_ids: [],
+			group_ids: [],
 			knowledge_sources: [],
 			knowledge_write_destinations: [],
 			allow_knowledge_namespace_creation: false,
@@ -507,6 +514,10 @@ export function AgentSettingsTab({
 							values.access_level === "private"
 								? []
 								: values.role_ids,
+						group_ids:
+							values.access_level === "private"
+								? []
+								: values.group_ids,
 						knowledge_sources: values.knowledge_sources,
 						knowledge_write_destinations:
 							values.system_tools.includes("create_knowledge")
@@ -748,6 +759,7 @@ export function AgentSettingsTab({
 											<AccessLevelSelect
 												value={field.value}
 												onValueChange={field.onChange}
+												includeAppPermission
 												aria-label="Access level"
 											/>
 										</FormControl>
@@ -756,6 +768,29 @@ export function AgentSettingsTab({
 								)}
 							/>
 						)}
+						{accessLevel === "role_based" && canManageConfiguration ? (
+							<div className="space-y-2">
+								<FormLabel>Role groups</FormLabel>
+								<RoleGroupMultiSelect
+									value={form.watch("group_ids")}
+									onChange={(ids) =>
+										form.setValue("group_ids", ids, {
+											shouldDirty: true,
+										})
+									}
+								/>
+								<p className="text-xs text-muted-foreground">
+									Members of these groups can access this agent. A group
+									never grants its roles.
+								</p>
+							</div>
+						) : null}
+						{accessLevel === "app_permission" && agent?.id ? (
+							<AppPermissionPolicyField
+								entityType="agent"
+								entityId={agent.id}
+							/>
+						) : null}
 						{accessLevel === "role_based" &&
 						canManageConfiguration ? (
 							<FormField

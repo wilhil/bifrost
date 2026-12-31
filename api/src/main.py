@@ -99,6 +99,9 @@ from src.routers.required_instructions import router as required_instructions_ro
 from src.routers.roi_reports import router as roi_reports_router
 from src.routers.roi_settings import router as roi_settings_router
 from src.routers.roles import router as roles_router
+from src.routers.role_groups import router as role_groups_router
+from src.routers.app_permissions import router as app_permissions_router
+from src.routers.app_permission_sdk import router as app_permission_sdk_router
 from src.routers.run_retention import router as run_retention_router
 from src.routers.scheduler_diagnostics import router as scheduler_diagnostics_router
 from src.routers.schedules import router as schedules_router
@@ -485,6 +488,9 @@ def create_app() -> FastAPI:
     app.include_router(organizations_router)
     app.include_router(users_router)
     app.include_router(roles_router)
+    app.include_router(role_groups_router)
+    app.include_router(app_permissions_router)
+    app.include_router(app_permission_sdk_router)
     app.include_router(permissions_router)
     app.include_router(executions_router)
     app.include_router(workflows_router)

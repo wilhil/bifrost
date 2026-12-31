@@ -110,6 +110,9 @@ class _FakeAppRepo:
     async def get_role_ids(self, _app_id):
         return []
 
+    async def get_group_ids(self, _app_id):
+        return []
+
 
 @pytest.mark.parametrize("sol_id", [uuid4(), None])
 def test_application_to_public_populates_solution_id(sol_id) -> None:

@@ -96,9 +96,35 @@ class AssignableRole(BaseModel):
     )
 
 
+class AssignedGroup(BaseModel):
+    """A role group a user holds, and the roles it currently confers."""
+
+    group_id: UUID
+    name: str
+    description: str | None = None
+    roles: list[RoleSummary] = Field(default_factory=list)
+    boundaries: list[RoleBoundaryPublic]
+
+
+class AssignableGroup(BaseModel):
+    """A role group the caller may assign to this user."""
+
+    id: UUID
+    name: str
+    description: str | None = None
+    roles: list[RoleSummary] = Field(default_factory=list)
+    can_be_assigned: bool = Field(
+        description=(
+            "Whether every constituent role may be held by this user at the "
+            "caller's assignable boundaries."
+        )
+    )
+
+
 class UserRoleAssignmentsResponse(BaseModel):
     base_role: RoleSummary
     additional: list[AssignedRole]
+    groups: list[AssignedGroup] = Field(default_factory=list)
     is_protected: bool = Field(
         description=(
             "The user holds privileged access somewhere, so only a Platform "
@@ -106,6 +132,18 @@ class UserRoleAssignmentsResponse(BaseModel):
         )
     )
     assignable_roles: list[AssignableRole]
+    assignable_groups: list[AssignableGroup] = Field(default_factory=list)
+
+
+class AdditionalGroupInput(BaseModel):
+    group_id: UUID
+    boundaries: list[RoleBoundaryInput] | None = Field(
+        default=None,
+        description=(
+            "Where the group applies. Omit for the default: the user's home "
+            "organization (Platform for a Global user)."
+        ),
+    )
 
 
 class AdditionalRoleInput(BaseModel):
@@ -120,10 +158,11 @@ class AdditionalRoleInput(BaseModel):
 
 
 class UserRoleAssignmentsUpdate(BaseModel):
-    """Replaces a user's base role and additional roles atomically."""
+    """Replaces a user's base role, additional roles and role groups atomically."""
 
     base_role_id: UUID
     additional: list[AdditionalRoleInput] = Field(default_factory=list)
+    groups: list[AdditionalGroupInput] = Field(default_factory=list)
 
 
 class RolePermissionItem(BaseModel):
@@ -185,6 +224,11 @@ class AuthorizationBoundary(BaseModel):
 class AuthorizationGrant(BaseModel):
     permission: str
     boundary: AuthorizationBoundary
+    # Provenance: the role this permission comes through, and whether the
+    # caller holds it directly or inherits it from a role group.
+    role_id: UUID | None = None
+    source: Literal["direct", "group"] | None = None
+    group_id: UUID | None = None
 
 
 class AuthorizationBaseRole(BaseModel):

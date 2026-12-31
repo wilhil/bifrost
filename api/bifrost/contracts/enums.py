@@ -34,6 +34,7 @@ class AgentAccessLevel(str, Enum):
     EVERYONE = "everyone"
     ROLE_BASED = "role_based"
     PRIVATE = "private"
+    APP_PERMISSION = "app_permission"
 
 
 class AgentChannel(str, Enum):

@@ -83,6 +83,8 @@
 | POST | `/api/agents/{agent_id}/tuning-session` |
 | POST | `/api/agents/{agent_id}/tuning-session/apply` |
 | POST | `/api/agents/{agent_id}/tuning-session/dry-run` |
+| GET | `/api/app-permission-policies/{entity_type}/{entity_id}` |
+| PUT | `/api/app-permission-policies/{entity_type}/{entity_id}` |
 | GET | `/api/app-sdk/assets/{fingerprint}.js` |
 | GET | `/api/app-sdk/v1/manifest` |
 | GET | `/api/applications` |
@@ -112,6 +114,9 @@
 | POST | `/api/applications/{app_id}/sdk/update` |
 | GET | `/api/applications/{app_id}/source` |
 | POST | `/api/applications/{app_id}/validate` |
+| GET | `/api/applications/{application_id}/my-permissions` |
+| GET | `/api/applications/{application_id}/permissions` |
+| PUT | `/api/applications/{application_id}/permissions/{key}` |
 | DELETE | `/api/applications/{application_ref}` |
 | GET | `/api/applications/{application_ref}` |
 | PATCH | `/api/applications/{application_ref}` |
@@ -513,6 +518,11 @@
 | GET | `/api/reports/usage` |
 | GET | `/api/reports/workflow-resources` |
 | GET | `/api/required-instructions` |
+| GET | `/api/role-groups` |
+| POST | `/api/role-groups` |
+| GET | `/api/role-groups/{group_id}` |
+| PATCH | `/api/role-groups/{group_id}` |
+| PUT | `/api/role-groups/{group_id}/roles` |
 | GET | `/api/roles` |
 | POST | `/api/roles` |
 | DELETE | `/api/roles/{role_id}` |
@@ -546,6 +556,7 @@
 | POST | `/api/sdk/ai/complete` |
 | GET | `/api/sdk/ai/info` |
 | POST | `/api/sdk/ai/stream` |
+| POST | `/api/sdk/app-permissions/require` |
 | GET | `/api/sdk/artifacts` |
 | POST | `/api/sdk/artifacts` |
 | POST | `/api/sdk/artifacts/document` |

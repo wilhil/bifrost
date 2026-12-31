@@ -38,7 +38,9 @@ from shared.identities import is_identity
 from shared.system_account_guard import SYSTEM_ACCOUNT_ROLE_MESSAGE, is_system_account
 from src.core.constants import PROVIDER_ORG_ID
 from src.models.contracts.role_assignments import (
+    AssignableGroup,
     AssignableRole,
+    AssignedGroup,
     AssignedRole,
     AuthorizationBaseRole,
     AuthorizationBoundary,
@@ -52,6 +54,7 @@ from src.models.contracts.role_assignments import (
 )
 from src.models.enums import IdentityKind
 from src.models.orm.organizations import Organization
+from src.models.orm.role_groups import RoleGroup, UserRoleGroup, UserRoleGroupBoundary
 from src.models.orm.users import Role, User, UserRole, UserRoleBoundary
 from src.services.authorization.context import (
     Boundary,
@@ -352,6 +355,40 @@ async def _current_assignments(
     return {role_id: frozenset(items) for role_id, items in boundaries.items()}
 
 
+async def _current_group_assignments(
+    session: AsyncSession, user_id: UUID
+) -> dict[UUID, frozenset[Boundary]]:
+    group_ids = (
+        await session.execute(
+            select(UserRoleGroup.group_id).where(UserRoleGroup.user_id == user_id)
+        )
+    ).scalars().all()
+    boundary_rows = (
+        await session.execute(
+            select(
+                UserRoleGroupBoundary.group_id,
+                UserRoleGroupBoundary.kind,
+                UserRoleGroupBoundary.organization_id,
+            ).where(UserRoleGroupBoundary.user_id == user_id)
+        )
+    ).all()
+    boundaries: dict[UUID, set[Boundary]] = {group_id: set() for group_id in group_ids}
+    for group_id, kind, organization_id in boundary_rows:
+        if group_id in boundaries:
+            boundaries[group_id].add(Boundary(BoundaryKind(kind), organization_id))
+    return {group_id: frozenset(items) for group_id, items in boundaries.items()}
+
+
+async def _load_groups(
+    session: AsyncSession, group_ids: Iterable[UUID]
+) -> dict[UUID, RoleGroup]:
+    ids = set(group_ids)
+    if not ids:
+        return {}
+    rows = (await session.execute(select(RoleGroup).where(RoleGroup.id.in_(ids)))).scalars().all()
+    return {group.id: group for group in rows}
+
+
 async def _all_roles(session: AsyncSession) -> dict[UUID, RoleInfo]:
     role_ids = (await session.execute(select(Role.id))).scalars().all()
     return await load_roles(session, role_ids)
@@ -449,10 +486,15 @@ async def _response(
     session: AsyncSession, caller: Caller, target: AssignmentTarget
 ) -> UserRoleAssignmentsResponse:
     assignments = await _current_assignments(session, target.user.id)
+    group_assignments = await _current_group_assignments(session, target.user.id)
     roles = await _all_roles(session)
+    groups = await _load_groups(session, set(group_assignments))
+    from src.services.role_groups import load_group_roles
+
+    group_roles = await load_group_roles(session, set(group_assignments))
     organization_ids = {
         boundary.organization_id
-        for boundaries in assignments.values()
+        for boundaries in [*assignments.values(), *group_assignments.values()]
         for boundary in boundaries
         if boundary.organization_id is not None
     }
@@ -466,6 +508,21 @@ async def _response(
             )
         ).all()
         names = {org_id: name for org_id, name in rows}
+
+    def _boundaries(boundaries: frozenset[Boundary]) -> list[RoleBoundaryPublic]:
+        return [
+            RoleBoundaryPublic(
+                kind=boundary.kind.value,
+                organization_id=boundary.organization_id,
+                organization_name=names.get(boundary.organization_id)
+                if boundary.organization_id
+                else None,
+            )
+            for boundary in sorted(
+                boundaries, key=lambda b: (b.kind.value, str(b.organization_id))
+            )
+        ]
+
     base = roles[target.user.base_role_id]
     additional = [
         AssignedRole(
@@ -474,21 +531,30 @@ async def _response(
             description=roles[role_id].description,
             is_builtin=roles[role_id].is_builtin,
             permissions=sorted(roles[role_id].permissions),
-            boundaries=[
-                RoleBoundaryPublic(
-                    kind=boundary.kind.value,
-                    organization_id=boundary.organization_id,
-                    organization_name=names.get(boundary.organization_id)
-                    if boundary.organization_id
-                    else None,
-                )
-                for boundary in sorted(
-                    boundaries, key=lambda b: (b.kind.value, str(b.organization_id))
-                )
-            ],
+            boundaries=_boundaries(boundaries),
         )
         for role_id, boundaries in sorted(
             assignments.items(), key=lambda item: roles[item[0]].name.lower()
+        )
+    ]
+    assigned_groups = [
+        AssignedGroup(
+            group_id=group_id,
+            name=groups[group_id].name,
+            description=groups[group_id].description,
+            roles=[
+                RoleSummary(
+                    id=role.id,
+                    name=role.name,
+                    description=role.description,
+                    is_builtin=role.is_builtin,
+                )
+                for role in group_roles.get(group_id, [])
+            ],
+            boundaries=_boundaries(boundaries),
+        )
+        for group_id, boundaries in sorted(
+            group_assignments.items(), key=lambda item: groups[item[0]].name.lower()
         )
     ]
     return UserRoleAssignmentsResponse(
@@ -496,9 +562,69 @@ async def _response(
             id=base.id, name=base.name, description=base.description, is_builtin=base.is_builtin
         ),
         additional=additional,
+        groups=assigned_groups,
         is_protected=target.is_privileged,
         assignable_roles=_assignable_roles(caller, target, roles, frozenset(assignments)),
+        assignable_groups=await _assignable_groups(
+            session, caller, target, frozenset(group_assignments)
+        ),
     )
+
+
+async def _assignable_groups(
+    session: AsyncSession,
+    caller: Caller,
+    target: AssignmentTarget,
+    held_group_ids: frozenset[UUID],
+) -> list[AssignableGroup]:
+    """Non-archived groups the caller may assign (or that the user already
+    holds, so they can be removed). Every constituent role is held to the same
+    holder and privilege ceiling as a direct assignment."""
+    org = org_target(target.user.organization_id)
+    if not allows_operation(caller, PUT_OPERATION, org):
+        return []
+    if target.is_privileged and not allows_permission(
+        caller, "privilegedaccess.readwrite", target.user.organization_id
+    ):
+        return []
+    from src.services.role_groups import load_group_roles
+
+    groups = list(
+        (
+            await session.execute(
+                select(RoleGroup).where(RoleGroup.is_archived.is_(False)).order_by(RoleGroup.name)
+            )
+        ).scalars().all()
+    )
+    group_roles = await load_group_roles(session, {group.id for group in groups})
+    out: list[AssignableGroup] = []
+    for group in groups:
+        members = group_roles.get(group.id, [])
+        can_assign = all(
+            _may_change(caller, role, target.held, target.user.organization_id)
+            and may_hold(role, target.user.organization_id)
+            for role in members
+        )
+        if not (can_assign or group.id in held_group_ids):
+            continue
+        out.append(
+            AssignableGroup(
+                id=group.id,
+                name=group.name,
+                description=group.description,
+                roles=[
+                    RoleSummary(
+                        id=role.id,
+                        name=role.name,
+                        description=role.description,
+                        is_builtin=role.is_builtin,
+                    )
+                    for role in members
+                ],
+                can_be_assigned=can_assign,
+            )
+        )
+    return out
 
 
 async def require_assignment_target(
@@ -585,13 +711,32 @@ async def replace_role_assignments(
         requested[item.role_id] = _requested_boundaries(
             item.boundaries, user.organization_id, item.role_id
         )
+    requested_groups: dict[UUID, frozenset[Boundary]] = {}
+    for group in request.groups:
+        if group.group_id in requested_groups:
+            raise RoleAssignmentError(422, f"Role group {group.group_id} is listed twice")
+        requested_groups[group.group_id] = _requested_boundaries(
+            group.boundaries, user.organization_id, group.group_id
+        )
     current = await _current_assignments(session, user.id)
+    current_groups = await _current_group_assignments(session, user.id)
     roles = await load_roles(
         session, {request.base_role_id, user.base_role_id, *requested, *current}
     )
     missing = ({request.base_role_id} | set(requested)) - set(roles)
     if missing:
         raise RoleAssignmentError(422, f"Role {sorted(missing)[0]} not found")
+    groups = await _load_groups(
+        session, {*requested_groups, *current_groups}
+    )
+    missing_groups = (set(requested_groups) | set(current_groups)) - set(groups)
+    if missing_groups:
+        raise RoleAssignmentError(422, f"Role group {sorted(missing_groups)[0]} not found")
+    from src.services.role_groups import load_group_roles
+
+    group_roles = await load_group_roles(
+        session, {*requested_groups, *current_groups}
+    )
 
     base_changed = request.base_role_id != user.base_role_id
     if base_changed:
@@ -645,6 +790,34 @@ async def replace_role_assignments(
     for role_id in added | rebounded:
         check_holder(roles[role_id], user.organization_id)
         check_boundaries(caller, reach, roles[role_id], requested[role_id])
+
+    groups_added = set(requested_groups) - set(current_groups)
+    groups_removed = set(current_groups) - set(requested_groups)
+    groups_rebound = {
+        group_id
+        for group_id in set(requested_groups) & set(current_groups)
+        if requested_groups[group_id] != current_groups[group_id]
+    }
+    for group_id in groups_added | groups_rebound:
+        if groups[group_id].is_archived:
+            raise RoleAssignmentError(409, "Archived role groups cannot be assigned")
+        for role in group_roles.get(group_id, []):
+            check_role_change(caller, role, target.held, user.organization_id)
+            check_holder(role, user.organization_id)
+            check_boundaries(caller, reach, role, requested_groups[group_id])
+    for group_id in groups_removed | groups_rebound:
+        for role in group_roles.get(group_id, []):
+            check_role_change(caller, role, target.held, user.organization_id)
+    await _require_organizations_exist(
+        session,
+        {
+            boundary.organization_id
+            for group_id in groups_added | groups_rebound
+            for boundary in requested_groups[group_id]
+            if boundary.organization_id is not None
+        },
+    )
+
     await _require_organizations_exist(
         session,
         {
@@ -655,7 +828,6 @@ async def replace_role_assignments(
         },
     )
 
-    before = _audit_view(user.base_role_id, current)
     if base_changed:
         try:
             await set_user_base_role(session, user, request.base_role_id)
@@ -691,6 +863,32 @@ async def replace_role_assignments(
             boundaries=requested[role_id],
             assigned_by=caller.principal.email,
         )
+    if groups_removed:
+        await session.execute(
+            delete(UserRoleGroup).where(
+                UserRoleGroup.user_id == user.id,
+                UserRoleGroup.group_id.in_(groups_removed),
+            )
+        )
+    for group_id in groups_rebound:
+        await session.execute(
+            delete(UserRoleGroupBoundary).where(
+                UserRoleGroupBoundary.user_id == user.id,
+                UserRoleGroupBoundary.group_id == group_id,
+            )
+        )
+        _add_group_boundaries(session, user.id, group_id, requested_groups[group_id])
+    for group_id in groups_added:
+        session.add(
+            UserRoleGroup(
+                user_id=user.id,
+                group_id=group_id,
+                assigned_by=caller.principal.email,
+                assigned_at=datetime.now(timezone.utc),
+            )
+        )
+        await session.flush()
+        _add_group_boundaries(session, user.id, group_id, requested_groups[group_id])
     user.updated_at = datetime.now(timezone.utc)
     await session.flush()
 
@@ -703,8 +901,8 @@ async def replace_role_assignments(
         resource_type="user",
         resource_id=user.id,
         details={
-            "before": before,
-            "after": _audit_view(request.base_role_id, requested),
+            "before": _audit_view(user.base_role_id, current, current_groups),
+            "after": _audit_view(request.base_role_id, requested, requested_groups),
         },
     )
     refreshed = await _load_target(session, user.id)
@@ -776,7 +974,28 @@ async def _require_organizations_exist(session: AsyncSession, organization_ids: 
         raise RoleAssignmentError(422, f"Organization {sorted(missing)[0]} not found")
 
 
-def _audit_view(base_role_id: UUID, assignments: dict[UUID, frozenset[Boundary]]) -> dict:
+def _add_group_boundaries(
+    session: AsyncSession,
+    user_id: UUID,
+    group_id: UUID,
+    boundaries: Iterable[Boundary],
+) -> None:
+    for boundary in boundaries:
+        session.add(
+            UserRoleGroupBoundary(
+                user_id=user_id,
+                group_id=group_id,
+                kind=boundary.kind.value,
+                organization_id=boundary.organization_id,
+            )
+        )
+
+
+def _audit_view(
+    base_role_id: UUID,
+    assignments: dict[UUID, frozenset[Boundary]],
+    group_assignments: dict[UUID, frozenset[Boundary]] | None = None,
+) -> dict:
     return {
         "base_role_id": str(base_role_id),
         "additional": {
@@ -785,6 +1004,15 @@ def _audit_view(base_role_id: UUID, assignments: dict[UUID, frozenset[Boundary]]
                 for b in boundaries
             )
             for role_id, boundaries in sorted(assignments.items(), key=lambda item: str(item[0]))
+        },
+        "groups": {
+            str(group_id): sorted(
+                f"{b.kind.value}:{b.organization_id}" if b.organization_id else b.kind.value
+                for b in boundaries
+            )
+            for group_id, boundaries in sorted(
+                (group_assignments or {}).items(), key=lambda item: str(item[0])
+            )
         },
     }
 
@@ -809,16 +1037,20 @@ async def authorization_summary(session: AsyncSession, user_id: UUID) -> Authori
     ]
     for grant in ctx.role_grants:
         for boundary in grant.boundaries:
-            grants.extend(
-                AuthorizationGrant(
-                    permission=permission,
-                    boundary=AuthorizationBoundary(
-                        kind=boundary.kind.value,
-                        organization_id=boundary.organization_id,
-                    ),
+            for source in grant.sources or (None,):
+                grants.extend(
+                    AuthorizationGrant(
+                        permission=permission,
+                        boundary=AuthorizationBoundary(
+                            kind=boundary.kind.value,
+                            organization_id=boundary.organization_id,
+                        ),
+                        role_id=grant.role_id,
+                        source=None if source is None else source.kind,
+                        group_id=None if source is None else source.group_id,
+                    )
+                    for permission in sorted(grant.permissions)
                 )
-                for permission in sorted(grant.permissions)
-            )
     return AuthorizationSummary(
         is_platform_admin=ctx.is_platform_admin,
         home_organization_id=ctx.home_organization_id,

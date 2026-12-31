@@ -73,13 +73,19 @@ import {
 import { useWorkflowKeys, useCreateWorkflowKey, useRevokeWorkflowKey } from "@/hooks/useWorkflowKeys";
 import { OrganizationSelect } from "@/components/forms/OrganizationSelect";
 import { AccessLevelSelect } from "@/components/access/AccessLevelSelect";
+import { AppPermissionPolicyField } from "@/components/access/AppPermissionPolicyField";
+import { RoleGroupMultiSelect } from "@/components/access/RoleGroupMultiSelect";
 import { WorkflowAccessPanel } from "@/components/workflows/WorkflowAccessPanel";
 import type { components } from "@/lib/v1";
 
 type Workflow = components["schemas"]["WorkflowMetadata"];
 type RolePublic = components["schemas"]["RolePublic"];
 
-type WorkflowAccessLevel = "authenticated" | "everyone" | "role_based";
+type WorkflowAccessLevel =
+	| "authenticated"
+	| "everyone"
+	| "role_based"
+	| "app_permission";
 
 const HTTP_METHODS = ["GET", "POST", "PUT", "DELETE", "PATCH"] as const;
 
@@ -112,11 +118,13 @@ export function WorkflowEditDialog({
 	const [organizationId, setOrganizationId] = useState<string | null | undefined>(undefined);
 	const [accessLevel, setAccessLevel] = useState<WorkflowAccessLevel>("role_based");
 	const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>([]);
+	const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
 	const [rolesOpen, setRolesOpen] = useState(false);
 	const [rolesReady, setRolesReady] = useState(false);
 	const [rolesLoadError, setRolesLoadError] = useState(false);
 	const [rolesLoadAttempt, setRolesLoadAttempt] = useState(0);
 	const loadedRoleIds = useRef<string[]>([]);
+	const loadedGroupIds = useRef<string[]>([]);
 
 	// General tab state
 	const [workflowName, setWorkflowName] = useState("");
@@ -277,6 +285,8 @@ export function WorkflowEditDialog({
 			}
 			loadedRoleIds.current = result.data.role_ids || [];
 			setSelectedRoleIds(loadedRoleIds.current);
+			loadedGroupIds.current = result.data.group_ids || [];
+			setSelectedGroupIds(loadedGroupIds.current);
 			setRolesReady(true);
 		}).catch(() => {
 			if (!cancelled) setRolesLoadError(true);
@@ -305,6 +315,7 @@ export function WorkflowEditDialog({
 			await updateWorkflow.mutateAsync(workflow.id, {
 				organization_id: organizationId,
 				access_level: accessLevel,
+				group_ids: selectedGroupIds,
 				name: resolvedWorkflowName,
 				display_name: displayName || null,
 				description: description || null,
@@ -761,9 +772,31 @@ export function WorkflowEditDialog({
 									onValueChange={(v) =>
 										setAccessLevel(v as WorkflowAccessLevel)
 									}
+									includeAppPermission
 									className="min-h-11"
 								/>
 							</div>
+
+							{accessLevel === "role_based" && (
+								<div className="space-y-2">
+									<Label>Role groups</Label>
+									<RoleGroupMultiSelect
+										value={selectedGroupIds}
+										onChange={setSelectedGroupIds}
+									/>
+									<p className="text-xs text-muted-foreground">
+										Members of these groups can also run this workflow. A
+										group never grants its roles.
+									</p>
+								</div>
+							)}
+
+							{accessLevel === "app_permission" && workflow?.id ? (
+								<AppPermissionPolicyField
+									entityType="workflow"
+									entityId={workflow.id}
+								/>
+							) : null}
 
 							{accessLevel === "role_based" && (
 								<div className="space-y-2">

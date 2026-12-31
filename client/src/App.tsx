@@ -56,6 +56,7 @@ const Config = lazyWithReload(() =>
 const Roles = lazyWithReload(() =>
 	import("@/pages/Roles").then((m) => ({ default: m.Roles })),
 );
+const RoleGroups = lazyWithReload(() => import("@/pages/RoleGroups"));
 const RoleDetail = lazyWithReload(() =>
 	import("@/pages/RoleDetail").then((m) => ({ default: m.RoleDetail })),
 );
@@ -697,6 +698,19 @@ const routeElements = (
 						}}
 					>
 						<Roles />
+					</ProtectedRoute>
+				}
+			/>
+			<Route
+				path="role-groups"
+				element={
+					<ProtectedRoute
+						requirePermission={{
+							permission: "roles.read",
+							at: "global",
+						}}
+					>
+						<RoleGroups />
 					</ProtectedRoute>
 				}
 			/>

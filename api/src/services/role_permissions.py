@@ -81,6 +81,18 @@ async def set_role_permissions(
     from shared.base_role_defaults import default_base_role_reference_count
     from src.services.authorization.privilege import is_privileged_principal
 
+    if is_privileged_principal(permissions):
+        from src.models.orm.role_groups import RoleGroupRole
+
+        grouped = await session.scalar(
+            select(RoleGroupRole.group_id).where(RoleGroupRole.role_id == role_id).limit(1)
+        )
+        if grouped is not None:
+            raise RolePermissionError(
+                409,
+                "This role is part of a role group; a group cannot confer privileged access",
+            )
+
     await session.execute(select(RoleORM.id).where(RoleORM.id == role_id).with_for_update())
     if is_privileged_principal(permissions) and await default_base_role_reference_count(session, role_id=role_id):
         raise RolePermissionError(409, "A configured default base role cannot grant privileged access")

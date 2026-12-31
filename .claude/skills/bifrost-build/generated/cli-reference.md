@@ -185,13 +185,15 @@ Options:
   --description TEXT              description
   --system-prompt TEXT            system_prompt  [required]
   --channels TEXT                 channels (repeat for multiple).
-  --access-level [authenticated|everyone|role_based|private]
+  --access-level [authenticated|everyone|role_based|private|app_permission]
                                   access_level
   --tool-ids TEXT                 tool_ids (repeat for multiple; comma-split
                                   also accepted).
   --delegated-agent-ids TEXT      delegated_agent_ids (repeat for multiple;
                                   comma-split also accepted).
   --role-ids TEXT                 role_ids (repeat for multiple; comma-split
+                                  also accepted).
+  --group-ids TEXT                group_ids (repeat for multiple; comma-split
                                   also accepted).
   --knowledge-sources TEXT        knowledge_sources (repeat for multiple).
   --knowledge-write-destinations TEXT
@@ -276,7 +278,7 @@ Options:
   --description TEXT              description
   --system-prompt TEXT            system_prompt
   --channels TEXT                 channels (repeat for multiple).
-  --access-level [authenticated|everyone|role_based|private]
+  --access-level [authenticated|everyone|role_based|private|app_permission]
                                   access_level
   --is-active / --no-is-active    is_active (tri-state; omit to leave
                                   unchanged).
@@ -285,6 +287,8 @@ Options:
   --delegated-agent-ids TEXT      delegated_agent_ids (repeat for multiple;
                                   comma-split also accepted).
   --role-ids TEXT                 role_ids (repeat for multiple; comma-split
+                                  also accepted).
+  --group-ids TEXT                group_ids (repeat for multiple; comma-split
                                   also accepted).
   --knowledge-sources TEXT        knowledge_sources (repeat for multiple).
   --knowledge-write-destinations TEXT
@@ -464,6 +468,8 @@ Options:
   --connection-requirements TEXT  JSON object, array, or @path to YAML/JSON.
                                   Repeat to add items. Use [] to clear.
   --role-ids TEXT                 role_ids (repeat for multiple; comma-split
+                                  also accepted).
+  --group-ids TEXT                group_ids (repeat for multiple; comma-split
                                   also accepted).
   --organization TEXT             org ref (UUID or name) for organization_id.
   --deps TEXT                     Dependencies as a JSON literal or @path to a
@@ -670,6 +676,8 @@ Options:
   --connection-requirements TEXT  JSON object, array, or @path to YAML/JSON.
                                   Repeat to add items. Use [] to clear.
   --role-ids TEXT                 role_ids (repeat for multiple; comma-split
+                                  also accepted).
+  --group-ids TEXT                group_ids (repeat for multiple; comma-split
                                   also accepted).
   --deps TEXT                     Dependencies as a JSON literal or @path to a
                                   package.json / {name: version} file.
@@ -1698,6 +1706,8 @@ Options:
                                   access_level
   --role-ids TEXT                 role_ids (repeat for multiple; comma-split
                                   also accepted).
+  --group-ids TEXT                group_ids (repeat for multiple; comma-split
+                                  also accepted).
   --global                        Target global scope (org=NULL). Alias for
                                   --org global.
   --org, --organization, --scope TEXT
@@ -1784,6 +1794,8 @@ Options:
                                   clear_roles (tri-state; omit to leave
                                   unchanged).
   --role-ids TEXT                 role_ids (repeat for multiple; comma-split
+                                  also accepted).
+  --group-ids TEXT                group_ids (repeat for multiple; comma-split
                                   also accepted).
   --global                        Target global scope (org=NULL). Alias for
                                   --org global.
@@ -4630,6 +4642,8 @@ Options:
                                   clear_roles (tri-state; omit to leave
                                   unchanged).
   --role-ids TEXT                 role_ids (repeat for multiple; comma-split
+                                  also accepted).
+  --group-ids TEXT                group_ids (repeat for multiple; comma-split
                                   also accepted).
   --name TEXT                     name
   --description TEXT              description

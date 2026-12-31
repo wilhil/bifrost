@@ -2,6 +2,7 @@
 
 > Regenerate: `./test.sh generate`. CI enforces freshness.
 
+- `AppPermissions` (type)
 - `BifrostContextValue` (type)
 - `BifrostHeader` (value)
 - `BifrostHeaderNav` (type)
@@ -41,6 +42,7 @@
 - `TableRow` (type)
 - `tables` (value)
 - `type ConnectionRequiredError` (value)
+- `useAppPermissions` (value)
 - `useBifrostContext` (value)
 - `useBranding` (value)
 - `UseBrandingOptions` (type)

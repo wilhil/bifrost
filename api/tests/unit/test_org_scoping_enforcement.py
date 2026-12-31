@@ -222,8 +222,11 @@ IDENTITY_MODELS: set[str] = {
     "AIUsage",
     # A role-assignment boundary row (which org a user_roles grant applies
     # at). It belongs to an org but is never resolved by name with cascade
-    # — it's read by (user_id, role_id), like UserRole itself.
+    # - it's read by (user_id, role_id), like UserRole itself.
     "UserRoleBoundary",
+    # The equivalent boundary row for a role-group grant; read by
+    # (user_id, group_id), never name-resolved.
+    "UserRoleGroupBoundary",
     "Event",
     "AuditLog",
     # The catalog of archived audit segments: belongs with AuditLog, read by

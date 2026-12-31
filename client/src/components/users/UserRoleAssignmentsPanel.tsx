@@ -67,6 +67,7 @@ interface DraftRole {
 interface Draft {
 	baseRoleId: string;
 	additional: DraftRole[];
+	groupIds: string[];
 }
 
 interface RoleInfo {
@@ -121,6 +122,7 @@ function draftFrom(data: Assignments): Draft {
 				organization_id: boundary.organization_id ?? null,
 			})),
 		})),
+		groupIds: (data.groups ?? []).map((group) => group.group_id),
 	};
 }
 
@@ -133,6 +135,7 @@ function draftSignature(draft: Draft): string {
 				places: role.places.map(placeKey).sort(),
 			}))
 			.sort((a, b) => a.role.localeCompare(b.role)),
+		groups: [...draft.groupIds].sort(),
 	});
 }
 
@@ -852,6 +855,7 @@ export function UserRoleAssignmentsPanel({
 							organization_id: place.organization_id,
 						})),
 					})),
+					groups: draft.groupIds.map((group_id) => ({ group_id })),
 				},
 			});
 			setLoadedFrom(result);
@@ -954,6 +958,73 @@ export function UserRoleAssignmentsPanel({
 							</AlertDescription>
 						</Alert>
 					)}
+				</section>
+
+				<section aria-labelledby="role-groups-heading" className="space-y-3">
+					<div className="space-y-1">
+						<h3 id="role-groups-heading" className="text-sm font-semibold">
+							Role Groups
+						</h3>
+						<p className="text-xs leading-5 text-muted-foreground">
+							A group confers its roles at the group's assigned boundary. Removing a
+							group only removes what that group gave.
+						</p>
+					</div>
+					{(data.assignable_groups ?? []).length === 0 ? (
+						<p className="text-xs text-muted-foreground">No role groups are available.</p>
+					) : (
+						<div className="space-y-2">
+							{(data.assignable_groups ?? []).map((group) => {
+								const checked = draft.groupIds.includes(group.id);
+								return (
+									<label
+										key={group.id}
+										className="flex items-start gap-2 rounded-md border p-2 text-sm"
+									>
+										<input
+											type="checkbox"
+											className="mt-1"
+											checked={checked}
+											disabled={!canEdit || !group.can_be_assigned}
+											onChange={() =>
+												setDraft({
+													...draft,
+													groupIds: checked
+														? draft.groupIds.filter((id) => id !== group.id)
+														: [...draft.groupIds, group.id],
+												})
+											}
+										/>
+										<span className="min-w-0">
+											<span className="font-medium">{group.name}</span>
+											<span className="ml-2 text-xs text-muted-foreground">
+												{(group.roles ?? []).map((role) => role.name).join(", ") ||
+													"no roles"}
+											</span>
+											{group.description ? (
+												<span className="block text-xs text-muted-foreground">
+													{group.description}
+												</span>
+											) : null}
+										</span>
+									</label>
+								);
+							})}
+						</div>
+					)}
+					{(data.groups ?? []).length > 0 ? (
+						<p className="text-xs text-muted-foreground">
+							Inherited now:{" "}
+							{(data.groups ?? [])
+								.map(
+									(group) =>
+										`${group.name} (${(group.roles ?? [])
+											.map((role) => role.name)
+											.join(", ")})`,
+								)
+								.join("; ")}
+						</p>
+					) : null}
 				</section>
 
 				<section

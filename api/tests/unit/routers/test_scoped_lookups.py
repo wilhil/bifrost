@@ -749,10 +749,15 @@ class TestOrgScopedRepositoryRegularUserAccess:
             workflow_role_id
         ]
 
+        # Fourth query (group audience) returns no groups
+        mock_result_group_audience = MagicMock()
+        mock_result_group_audience.scalars.return_value.all.return_value = []
+
         mock_session.execute.side_effect = [
             mock_result_workflow,
             mock_result_user_roles,
             mock_result_workflow_roles,
+            mock_result_group_audience,
         ]
 
         # Regular user without matching role
@@ -781,9 +786,14 @@ class TestOrgScopedRepositoryRegularUserAccess:
         mock_result_user_roles = MagicMock()
         mock_result_user_roles.all.return_value = []
 
+        # Third query (group audience) returns no groups
+        mock_result_group_audience = MagicMock()
+        mock_result_group_audience.scalars.return_value.all.return_value = []
+
         mock_session.execute.side_effect = [
             mock_result_workflow,
             mock_result_user_roles,
+            mock_result_group_audience,
         ]
 
         # Regular user without any roles

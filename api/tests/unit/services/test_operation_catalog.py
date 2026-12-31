@@ -472,8 +472,27 @@ ROLE_OPERATIONS = {
     ),
 }
 
-ROLE_USER_ASSIGNMENT_OPERATIONS = {
-    "roles.users.list": (
+ROLE_GROUP_OPERATIONS = {
+    "rolegroups.list": ("GET", "/api/role-groups", None, None, False),
+    "rolegroups.create": ("POST", "/api/role-groups", None, None, False),
+    "rolegroups.get": ("GET", "/api/role-groups/{group_id}", None, None, False),
+    "rolegroups.update": (
+        "PATCH",
+        "/api/role-groups/{group_id}",
+        None,
+        None,
+        False,
+    ),
+    "rolegroups.roles": (
+        "PUT",
+        "/api/role-groups/{group_id}/roles",
+        None,
+        None,
+        False,
+    ),
+}
+
+ROLE_USER_ASSIGNMENT_OPERATIONS = {    "roles.users.list": (
         "GET",
         "/api/roles/{role_id}/users",
         None,
@@ -1262,6 +1281,7 @@ CANONICAL_OPERATIONS = {
     **EXECUTION_OPERATIONS,
     **KNOWLEDGE_OPERATIONS,
     **ROLE_OPERATIONS,
+    **ROLE_GROUP_OPERATIONS,
     **ROLE_USER_ASSIGNMENT_OPERATIONS,
     **USER_ADMIN_OPERATIONS,
     **CLAIM_OPERATIONS,

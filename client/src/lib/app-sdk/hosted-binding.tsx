@@ -259,6 +259,10 @@ export function useUser() {
 	return useHostedSdk().useUser();
 }
 
+export function useAppPermissions() {
+	return useHostedSdk().useAppPermissions();
+}
+
 export function useBranding(options: UseBrandingOptions = {}): UseBrandingResult {
 	return useHostedSdk().useBranding(options);
 }

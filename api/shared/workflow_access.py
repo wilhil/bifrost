@@ -26,17 +26,24 @@ def user_can_access_workflow(
     is_external: bool,
     user_role_ids: set[UUID],
     workflow_role_ids: set[UUID],
+    user_group_ids: set[UUID] | frozenset[UUID] = frozenset(),
+    workflow_group_ids: set[UUID] | frozenset[UUID] = frozenset(),
 ) -> bool:
-    """True if a user with these roles can use this workflow as a tool.
+    """True if a user with these roles and group memberships can use this
+    workflow as a tool.
 
     Callers with scope bypass (platform admin) should skip this predicate
     entirely rather than pass through it — it only expresses the non-bypass
-    rule.
+    rule. Role and group audiences are alternatives; group ids are the groups
+    the caller is actually a member of at this workflow's boundary, never the
+    roles those groups contain.
     """
     if access_level == "everyone":
         return True
     if access_level == "authenticated":
         return not is_external
     if access_level == "role_based":
-        return bool(workflow_role_ids & user_role_ids)
+        return bool(workflow_role_ids & user_role_ids) or bool(
+            workflow_group_ids & user_group_ids
+        )
     return False

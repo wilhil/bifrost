@@ -125,7 +125,14 @@ async def test_role_acl_uses_original_user_id_instead_of_actor_roles(has_role):
     role_result.all.return_value = [(role_id, "Agent Users", True)]
     acl_result = MagicMock()
     acl_result.scalar_one_or_none.return_value = agent.id if has_role else None
-    session.execute.side_effect = [session.execute.return_value, role_result, acl_result]
+    audience_result = MagicMock()
+    audience_result.scalars.return_value.all.return_value = []
+    session.execute.side_effect = [
+        session.execute.return_value,
+        role_result,
+        acl_result,
+        audience_result,
+    ]
 
     result = await MCPToolAccessService(session).get_tools_for_agent(agent.id, caller)
 

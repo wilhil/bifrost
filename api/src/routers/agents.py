@@ -431,6 +431,22 @@ async def create_agent(
                 assigned_by=user.email,
             ))
 
+    if agent_data.group_ids:
+        from shared.role_group_bindings import AudienceGroupError, replace_audience_groups
+
+        try:
+            await replace_audience_groups(
+                db,
+                kind="agent",
+                entity_id=agent_id,
+                group_ids=[UUID(gid) for gid in agent_data.group_ids],
+                assigned_by=user.email,
+            )
+        except (ValueError, AudienceGroupError) as exc:
+            raise HTTPException(
+                status_code=getattr(exc, "status_code", 400), detail=str(exc)
+            ) from None
+
     await db.flush()
 
     # Reference validation above checks the request shape. The repository
@@ -744,6 +760,22 @@ async def update_agent(
 
     if roles_changed:
         db.expire(agent, ["roles"])
+
+    if agent_data.group_ids is not None:
+        from shared.role_group_bindings import AudienceGroupError, replace_audience_groups
+
+        try:
+            await replace_audience_groups(
+                db,
+                kind="agent",
+                entity_id=agent_id,
+                group_ids=[UUID(gid) for gid in agent_data.group_ids],
+                assigned_by=user.email,
+            )
+        except (ValueError, AudienceGroupError) as exc:
+            raise HTTPException(
+                status_code=getattr(exc, "status_code", 400), detail=str(exc)
+            ) from None
 
     # Sync MCP connection grants if provided. ``mcp_connection_ids=None``
     # means "leave grants alone"; an empty list explicitly revokes all.

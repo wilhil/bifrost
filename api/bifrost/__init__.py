@@ -91,6 +91,7 @@ from .knowledge import knowledge
 from .organizations import organizations
 from .roles import roles
 from .tables import tables
+from .app_permissions import AppPermissionDenied, app_permissions
 from .users import users
 from .workflows import workflows
 from .agents import agents
@@ -271,6 +272,8 @@ __all__ = [
     'reports',
     'solutions',
     'tables',
+    'app_permissions',
+    'AppPermissionDenied',
     'users',
     'workflows',
     'threads',

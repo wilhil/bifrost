@@ -87,9 +87,15 @@ AUTHZ_FACTS: tuple[FactTable, ...] = (
     FactTable("organizations", insert=False, update=frozenset({"id", "is_provider"}), delete=True),
     FactTable("user_roles", insert=True, update=ANY_COLUMN, delete=True),
     FactTable("user_role_boundaries", insert=True, update=ANY_COLUMN, delete=True),
+    # Group definitions, their roles, and their assignments all feed the
+    # token's effective-role facts.
+    FactTable("role_groups", insert=True, update=ANY_COLUMN, delete=True),
+    FactTable("role_group_roles", insert=True, update=ANY_COLUMN, delete=True),
+    FactTable("user_role_groups", insert=True, update=ANY_COLUMN, delete=True),
+    FactTable("user_role_group_boundaries", insert=True, update=ANY_COLUMN, delete=True),
     FactTable("role_permissions", insert=True, update=ANY_COLUMN, delete=True),
     FactTable("role_inclusions", insert=True, update=ANY_COLUMN, delete=True),
-    FactTable("roles", insert=False, update=frozenset({"id", "name"}), delete=True),
+    FactTable("roles", insert=False, update=frozenset({"id", "name", "is_builtin"}), delete=True),
     FactTable("federated_credentials", insert=True, update=ANY_COLUMN, delete=True),
     FactTable("workflows", insert=False, update=frozenset({"id", "solution_id", "permission_mode", "is_active"}), delete=True),
     FactTable("workflow_permission_grants", insert=True, update=ANY_COLUMN, delete=True),

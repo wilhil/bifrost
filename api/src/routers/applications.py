@@ -193,6 +193,7 @@ async def application_to_public(
 ) -> ApplicationPublic:
     """Convert Application ORM to ApplicationPublic with role_ids."""
     role_ids = await repo.get_role_ids(application.id)
+    group_ids = await repo.get_group_ids(application.id)
     return ApplicationPublic(
         id=application.id,
         name=application.name,
@@ -210,6 +211,7 @@ async def application_to_public(
         access_level=application.access_level,
         app_model=application.app_model,
         role_ids=role_ids,
+        group_ids=group_ids,
         repo_path=application.repo_path if include_repo_path else None,
         logo=(
             _logo_data_url(
@@ -376,6 +378,35 @@ async def _get_application_for_caller(
     # Keep the enforced decision in the Access Checks audit trail.
     require_named_permission(caller, permission, target_org)
     return application
+
+
+async def require_app_entry(ctx: Context, application: Application) -> None:
+    """Enforce an App Permission entry before serving app content.
+
+    Management inspection stays separate: an administrator may read and edit
+    the App's configuration, but entering it requires a mapped job role.
+    """
+    if application.access_level != "app_permission":
+        return
+    from src.services.app_permissions import AppPermissionError, require_entry
+
+    if ctx.user.embed is True:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Application '{application.slug}' not found",
+        )
+    caller = await load_caller(ctx.db, ctx.user)
+    try:
+        await require_entry(
+            ctx.db,
+            entity_type="app",
+            entity_id=application.id,
+            user_id=None if caller.ctx is None else caller.ctx.user_id,
+            organization_id=application.organization_id,
+            denied_detail=f"Application '{application.slug}' not found",
+        )
+    except AppPermissionError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from None
 
 
 async def get_application_or_404(

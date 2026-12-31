@@ -19,6 +19,7 @@ class WorkflowUpdateRequest(BaseModel):
     access_level: str | None = Field(default=None)
     clear_roles: bool = Field(default=False)
     role_ids: list[str] | None = Field(default=None)
+    group_ids: list[str] | None = Field(default=None)
     name: str | None = Field(
         default=None,
         min_length=1,

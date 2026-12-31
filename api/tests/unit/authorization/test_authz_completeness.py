@@ -152,6 +152,8 @@ async def _full_workflow(world: World) -> RuntimeSubject:
     actor = await world.person(fabrikam)
     role = await world.role("workflows.read")
     await world.assign(run_user, role.id, ("organization", contoso.id))
+    grouped_role = await world.role("agents.readbasic")
+    await world.role_group(run_user, grouped_role, ("organization", contoso.id))
     workflow = await world.workflow(contoso, permission_mode="restricted", grants=("secrets.read",))
     execution = await world.execution(
         run_user=run_user, actor=actor, workflow=workflow, organization=contoso,

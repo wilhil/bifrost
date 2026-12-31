@@ -318,6 +318,7 @@ describe("UserRoleAssignmentsPanel", () => {
 						],
 					},
 				],
+				groups: [],
 			},
 		});
 	});
@@ -424,6 +425,7 @@ describe("UserRoleAssignmentsPanel", () => {
 					boundaries: [{ kind: "platform", organization_id: null }],
 				},
 			],
+			groups: [],
 		});
 	});
 

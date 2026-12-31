@@ -97,23 +97,27 @@ class AgentAccessLevel(str, Enum):
     """Agent access control levels.
 
     AUTHENTICATED is "Everyone except external users" in the UI; EVERYONE
-    additionally grants to external (portal/guest) users.
+    additionally grants to external (portal/guest) users. APP_PERMISSION is the
+    opt-in audience that names one installed App's declared permission keys.
     """
     AUTHENTICATED = "authenticated"
     EVERYONE = "everyone"
     ROLE_BASED = "role_based"
     PRIVATE = "private"
+    APP_PERMISSION = "app_permission"
 
 
 class AppAccessLevel(str, Enum):
     """Application access control levels.
 
     AUTHENTICATED is "Everyone except external users" in the UI; EVERYONE
-    additionally grants to external (portal/guest) users.
+    additionally grants to external (portal/guest) users. APP_PERMISSION is the
+    opt-in audience that names one installed App's declared permission keys.
     """
     AUTHENTICATED = "authenticated"
     EVERYONE = "everyone"
     ROLE_BASED = "role_based"
+    APP_PERMISSION = "app_permission"
 
 
 class MessageRole(str, Enum):

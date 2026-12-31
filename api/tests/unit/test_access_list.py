@@ -3141,6 +3141,7 @@ _REVIEWED_WRITE_ALLOWLIST: dict[tuple[str, str], str] = {
     ("PATCH", "/api/threads/{thread_id}"): "Original thread owner updates operational state.",
     ("POST", "/api/threads/{thread_id}/share"): "Original thread owner grants persistent access.",
     ("DELETE", "/api/threads/{thread_id}/share/{grant_id}"): "Original thread owner revokes persistent access.",
+    ("POST", "/api/sdk/app-permissions/require"): "Server-resolved App Permission check for a running workflow; writes no entity state.",
 }
 
 

@@ -395,6 +395,24 @@ async def resolve_sdk_workflow_for_execution(
     else:
         execution_org_id = lookup_org_id
 
+    if workflow is not None and workflow.access_level == "app_permission":
+        # An opt-in App Permission audience replaces the ordinary audience for
+        # entry. It applies before dispatch, to the verified original caller,
+        # and it is not satisfied by administration or an embed session.
+        from src.services.app_permissions import AppPermissionError, require_entry
+
+        try:
+            await require_entry(
+                session,
+                entity_type="workflow",
+                entity_id=workflow.id,
+                user_id=None if caller is None or caller.ctx is None else caller.ctx.user_id,
+                organization_id=execution_org_id,
+                denied_detail=f"Workflow '{request.workflow_id}' not found",
+            )
+        except AppPermissionError as exc:
+            raise SdkWorkflowExecutionError(exc.status_code, exc.detail) from None
+
     if app_embed is None:
         from src.services.authorization.enforce import (
             PermissionDenied,

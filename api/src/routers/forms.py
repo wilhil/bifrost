@@ -517,6 +517,19 @@ async def create_form(
     # Apply role assignments before reloading so the response reflects them
     if request.role_ids:
         await _replace_form_roles(db, form.id, request.role_ids, ctx.user.email)
+    if request.group_ids:
+        from shared.role_group_bindings import AudienceGroupError, replace_audience_groups
+
+        try:
+            await replace_audience_groups(
+                db,
+                kind="form",
+                entity_id=form.id,
+                group_ids=request.group_ids,
+                assigned_by=ctx.user.email,
+            )
+        except AudienceGroupError as exc:
+            raise HTTPException(exc.status_code, exc.detail) from None
 
     # Reload form with fields eager-loaded
     result = await db.execute(
@@ -957,6 +970,20 @@ async def update_form(
         # Also set to role_based access level (effectively no access)
         form.access_level = FormAccessLevel.ROLE_BASED
         logger.info(f"Cleared all role assignments for form '{log_safe(form.name)}'")
+
+    if request.group_ids is not None:
+        from shared.role_group_bindings import AudienceGroupError, replace_audience_groups
+
+        try:
+            await replace_audience_groups(
+                db,
+                kind="form",
+                entity_id=form_id,
+                group_ids=request.group_ids,
+                assigned_by=ctx.user.email,
+            )
+        except AudienceGroupError as exc:
+            raise HTTPException(exc.status_code, exc.detail) from None
 
     form.updated_at = datetime.now(timezone.utc)
 

@@ -75,6 +75,8 @@ export { useFiles } from "./use-files";
 
 export { useUser, RequireRole } from "./use-user";
 export type { BifrostUser, RequireRoleProps } from "./use-user";
+export { useAppPermissions } from "./use-app-permissions";
+export type { AppPermissions } from "./use-app-permissions";
 export type { UseFilesOptions, UseFilesResult } from "./use-files";
 
 export { useBranding } from "./use-branding";

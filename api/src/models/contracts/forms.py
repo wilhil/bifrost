@@ -326,6 +326,10 @@ class FormCreate(BaseModel):
         default_factory=list,
         description="Role IDs for role_based access (ignored if access_level is 'authenticated')",
     )
+    group_ids: list[UUID] = Field(
+        default_factory=list,
+        description="Role group IDs for role_based access (alternatives to role_ids)",
+    )
 
 class FormUpdate(BaseModel):
     """Input for updating a form."""
@@ -349,6 +353,10 @@ class FormUpdate(BaseModel):
     role_ids: list[UUID] | None = Field(
         default=None,
         description="Role IDs for role_based access (replaces existing roles when provided)",
+    )
+    group_ids: list[UUID] | None = Field(
+        default=None,
+        description="Role group IDs for role_based access (replaces existing groups when provided)",
     )
 
 

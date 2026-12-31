@@ -115,6 +115,7 @@ COPY client/src/lib/app-sdk/provider.tsx \
      client/src/lib/app-sdk/files.ts \
      client/src/lib/app-sdk/use-files.ts \
      client/src/lib/app-sdk/use-user.tsx \
+     client/src/lib/app-sdk/use-app-permissions.ts \
      client/src/lib/app-sdk/use-api-query.ts \
      client/src/lib/app-sdk/use-branding.ts \
      client/src/lib/app-sdk/use-organizations.ts \

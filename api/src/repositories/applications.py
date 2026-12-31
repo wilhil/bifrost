@@ -288,6 +288,12 @@ class ApplicationRepository(OrgScopedRepository[Application]):
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
+    async def get_group_ids(self, app_id: UUID) -> list[UUID]:
+        """Get the role groups that form this application's audience."""
+        from shared.role_group_bindings import get_audience_group_ids
+
+        return await get_audience_group_ids(self.session, "app", app_id)
+
     async def create_application(
         self,
         data: ApplicationCreate,
@@ -338,6 +344,16 @@ class ApplicationRepository(OrgScopedRepository[Application]):
                 )
                 self.session.add(app_role)
             await self.session.flush()
+        if data.access_level == "role_based" and data.group_ids:
+            from shared.role_group_bindings import replace_audience_groups
+
+            await replace_audience_groups(
+                self.session,
+                kind="app",
+                entity_id=application.id,
+                group_ids=data.group_ids,
+                assigned_by=created_by,
+            )
 
         await self.session.refresh(application)
 
@@ -405,6 +421,17 @@ class ApplicationRepository(OrgScopedRepository[Application]):
                     assigned_by=updated_by,
                 )
                 self.session.add(app_role)
+
+        if data.group_ids is not None:
+            from shared.role_group_bindings import replace_audience_groups
+
+            await replace_audience_groups(
+                self.session,
+                kind="app",
+                entity_id=application.id,
+                group_ids=data.group_ids,
+                assigned_by=updated_by,
+            )
 
         await self.session.flush()
         await self.session.refresh(application)

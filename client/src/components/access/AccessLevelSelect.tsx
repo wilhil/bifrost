@@ -1,4 +1,4 @@
-import { Globe, Shield, Users } from "lucide-react";
+import { Globe, KeyRound, Shield, Users } from "lucide-react";
 import type { AriaAttributes } from "react";
 
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
@@ -16,6 +16,8 @@ interface AccessLevelSelectProps {
 	disabled?: boolean;
 	includeNoChange?: boolean;
 	noChangeValue?: string;
+	/** Offer the opt-in App Permission audience (Apps, Agents, Workflows). */
+	includeAppPermission?: boolean;
 	className?: string;
 	id?: string;
 	"aria-label"?: string;
@@ -47,9 +49,11 @@ const BASE_ACCESS_OPTIONS: AccessLevelOption[] = [
 export function accessLevelOptions({
 	includeNoChange = false,
 	noChangeValue = "__no_change__",
+	includeAppPermission = false,
 }: {
 	includeNoChange?: boolean;
 	noChangeValue?: string;
+	includeAppPermission?: boolean;
 } = {}): AccessLevelOption[] {
 	return [
 		...(includeNoChange
@@ -63,6 +67,17 @@ export function accessLevelOptions({
 				]
 			: []),
 		...BASE_ACCESS_OPTIONS,
+		...(includeAppPermission
+			? [
+					{
+						value: "app_permission",
+						label: "App permission",
+						description:
+							"Only callers holding a permission declared by an installed App",
+						icon: KeyRound,
+					},
+				]
+			: []),
 	];
 }
 
@@ -72,6 +87,7 @@ export function AccessLevelSelect({
 	disabled = false,
 	includeNoChange = false,
 	noChangeValue = "__no_change__",
+	includeAppPermission = false,
 	className,
 	id,
 	"aria-label": ariaLabel,
@@ -86,6 +102,7 @@ export function AccessLevelSelect({
 			options={accessLevelOptions({
 				includeNoChange,
 				noChangeValue,
+				includeAppPermission,
 			})}
 			placeholder="Select access level"
 			searchPlaceholder="Search access levels"

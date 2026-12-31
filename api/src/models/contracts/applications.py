@@ -81,6 +81,10 @@ class ApplicationCreate(ApplicationBase):
         default_factory=list,
         description="Role IDs for role_based access (ignored if access_level is 'authenticated')",
     )
+    group_ids: list[UUID] = Field(
+        default_factory=list,
+        description="Role group IDs for role_based access (alternatives to role_ids)",
+    )
     organization_id: UUID | None = Field(
         default=None,
         description="Organization ID. Null for global application.",
@@ -105,9 +109,9 @@ class ApplicationCreate(ApplicationBase):
     @classmethod
     def validate_access_level(cls, v: str) -> str:
         """Validate access_level is one of the allowed values."""
-        if v not in ("authenticated", "everyone", "role_based"):
+        if v not in ("authenticated", "everyone", "role_based", "app_permission"):
             raise ValueError(
-                "access_level must be 'authenticated', 'everyone', or 'role_based'"
+                "access_level must be 'authenticated', 'everyone', 'role_based', or 'app_permission'"
             )
         return v
 
@@ -141,6 +145,10 @@ class ApplicationUpdate(BaseModel):
         default=None,
         description="Replace approved Integration or MCP Server template references.",
     )
+    group_ids: list[UUID] | None = Field(
+        default=None,
+        description="Role group IDs for role_based access (replaces existing groups)",
+    )
     @field_validator("slug")
     @classmethod
     def validate_slug(cls, v: str | None) -> str | None:
@@ -156,9 +164,9 @@ class ApplicationUpdate(BaseModel):
     @classmethod
     def validate_access_level(cls, v: str | None) -> str | None:
         """Validate access_level is one of the allowed values."""
-        if v is not None and v not in ("authenticated", "everyone", "role_based"):
+        if v is not None and v not in ("authenticated", "everyone", "role_based", "app_permission"):
             raise ValueError(
-                "access_level must be 'authenticated', 'everyone', or 'role_based'"
+                "access_level must be 'authenticated', 'everyone', 'role_based', or 'app_permission'"
             )
         return v
 
@@ -190,6 +198,7 @@ class ApplicationPublic(ApplicationBase):
     solution_id: UUID | None = Field(default=None, description="UUID of the owning Solution install (null if not solution-managed)")
     connection_requirements: list[ApplicationConnectionRequirement] = Field(default_factory=list)
     role_ids: list[UUID] = Field(default_factory=list)
+    group_ids: list[UUID] = Field(default_factory=list)
     repo_path: str | None = Field(
         default=None,
         description="Workspace source path for legacy or Solution-owned apps. Independent apps have no server-side source path.",
